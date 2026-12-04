@@ -40,7 +40,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Node 24 trae npm 12, que no embebe node-gyp: así el `node-gyp` del
+          # PATH (12.4.0, abajo) reconoce Visual Studio 2026 al compilar
+          # better-sqlite3. Con Node 22, npm usa su node-gyp 11 y falla.
+          node-version: 24
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -54,8 +57,10 @@ jobs:
         shell: pwsh
         run: |
           npm install -g node-gyp@12.4.0
-          $gyp = Join-Path (npm root -g) 'node-gyp/bin/node-gyp.js'
+          $root = npm root -g
+          $gyp = Join-Path $root 'node-gyp/bin/node-gyp.js'
           "npm_config_node_gyp=$gyp" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Split-Path $root -Parent) | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Install main dependencies
         run: npm ci
