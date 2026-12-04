@@ -45,7 +45,8 @@
   },
   "overrides": {
     "http-cache-semantics": "^4.3.0",
-    "global-agent": "^4.1.3"
+    "global-agent": "^4.1.3",
+    "tar": "^8.1.2"
   },
   "build": {
     "appId": "com.mangacount.app",
