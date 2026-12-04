@@ -80,7 +80,7 @@ its data over IPC through a main process that ports the business logic to Node.
 Installers are published on **[GitHub Releases](https://github.com/Lubonch/MangaCount/releases)** for
 each `v*` tag:
 
-- **Windows**: `MangaCount.Setup.<version>.exe` (NSIS installer)
+- **Windows**: `MangaCount-Setup-<version>.exe` (NSIS installer)
 - **Debian / Ubuntu**: `mangacount_<version>_amd64.deb`
 - **Arch and other distros**: `MangaCount-<version>.AppImage`
 
