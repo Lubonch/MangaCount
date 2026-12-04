@@ -1,54 +1,63 @@
-# Tasks: Recomendaciones locales low-end con datos de AniList y disponibilidad editorial
+# Tasks: Recomendaciones locales low-end con datos de AniList
 
-Cubre los issues #141 y #142 (duplicados).
+Cubre el issue **#141**. Su duplicado **#142** ya está cerrado como no planificado. Este change se
+implementa en fases: la fase 0 (artefactos aspec) y la fase 1 (ETL + dataset) en un worker; el motor
+runtime y la UI en workers posteriores. El scraping de disponibilidad editorial va en el change
+futuro `disponibilidad-editorial`.
 
-## 1. Decisiones y preparación
+## 1. Decisiones y preparación (fase 0)
 
-- [ ] Confirmar el tope de obras del dataset (propuesto: top 10k por popularidad) y el formato
-      (`dataset.json.gz` vs SQLite read-only).
-- [ ] Revisar ToS/robots de las editoriales objetivo y acordar la lista inicial de adaptadores
-      (propuesto: Ivrea, Ovni, Panini Argentina/España).
-- [ ] Crear `tools/recommendations-etl/` con `requirements.txt`, README de uso y fixtures de prueba.
+- [x] Fijar el formato: **JSON gzip con vectores sparse** (mapa `tag→peso` + IDF precalculado),
+      nunca arrays densos; justificar JSON.gz frente a SQLite en el proposal.
+- [x] Fijar el tope de obras del dataset: default **top 5000** por popularidad (tope de 5000 entradas por walk de `Page` de AniList; 10k requeriría particionar consultas).
+- [x] Fijar el vocabulario de tags podado: **1–2k** términos (default 1500).
+- [x] Mover el scraping de disponibilidad editorial a un change futuro; dejarlo informativo/opcional
+      y no bloqueante.
+- [x] Crear `tools/recommendations/` con `requirements.txt`, README de uso y fixtures de prueba.
 
-## 2. ETL AniList (Python)
+## 2. ETL AniList (Python, fase 1)
 
-- [ ] `fetch_anilist.py`: GraphQL paginado, backoff, caché cruda por página y reanudación.
-- [ ] `build_features.py`: normalización de tags/géneros/demografía, IDF y vectores L2.
-- [ ] `build_dataset.py`: join, poda de tags, manifest (versión, fecha, checksum, count) y salida
-      gzip determinística.
-- [ ] Tests de transformaciones (sin red) con fixtures.
+- [x] `fetch_anilist.py`: GraphQL `Page(perPage: 50)`, paginación, backoff/retry, caché cruda por
+      página y reanudación.
+- [x] `build_features.py`: normalización de tags/géneros/demografía, IDF precalculado, vocabulario
+      podado y vectores sparse L2-normalizados.
+- [x] `build_dataset.py`: top-N, poda de vocabulario, manifest (versión, fecha, topN, vocabSize,
+      count, checksum SHA-256) y salida `.json.gz` determinística.
+- [x] Tests de transformaciones (sin red) con fixtures y test de tamaño máximo del dataset fixture.
+- [x] Job de CI `recommendations-etl` (Python 3.12 pinneado) con tests y smoke de build desde
+      fixtures.
 
-## 3. Disponibilidad editorial (Python)
+## 3. Dataset y empaquetado (fase 1)
 
-- [ ] Un adaptador por editorial con contrato común `{title, url, available, price, fetchedAt}`.
-- [ ] Límite de frecuencia, user-agent identificable y manejo de errores/cambios de HTML.
-- [ ] Normalización de títulos para el join con AniList y reporte de no-matcheados.
-- [ ] Tests de adaptadores con fixtures HTML.
-
-## 4. Dataset y empaquetado
-
-- [ ] Versionar `shared/recommendations/dataset/dataset.json.gz` + `manifest.json`.
-- [ ] Agregar el dataset a `build.files` y al test `electron/packaging.test.js`.
+- [x] Versionar `shared/recommendations/dataset/dataset.json.gz` + `manifest.json`.
+- [x] Verificar que el dataset cae bajo `build.files` (`shared/**/*`) y en
+      `electron/packaging.test.js`.
 - [ ] Validación de esquema/checksum al cargar; dataset inválido o ausente → fallback sin error.
 
-## 5. Motor runtime (JS)
+## 4. Motor runtime (JS, fase 2)
 
-- [ ] `electron/main/services/local-recommendations.js`: carga lazy + caché, vector del perfil
-      (owned vía `MangaExternalRef` + tags), coseno y bonus de popularidad.
-- [ ] Filtros compartidos: owned, `RecommendationDismissal`, `RecommendationSeen`, +18,
-      `onlyAvailable`.
+- [ ] `electron/main/services/local-recommendations.js`: carga lazy del `.json.gz` (fflate) + caché,
+      vector del perfil (owned vía `MangaExternalRef` + tags), coseno y bonus de popularidad.
+- [ ] Filtros compartidos: owned, `RecommendationDismissal`, `RecommendationSeen`, +18.
 - [ ] `recommendation:get` con `source` (`auto|local|anilist`) y relleno local → AniList → catálogo.
 - [ ] Tests de scoring, filtros, dataset inválido y fallback.
 
-## 6. UI, Settings e i18n
+## 5. UI, Settings e i18n (fase 2)
 
-- [ ] Badge de disponibilidad (editorial + `fetchedAt`) en `RecommendationModal`.
-- [ ] Preferencias `recommendations.source` y `recommendations.onlyAvailable` (default `auto`/off).
+- [ ] Preferencia `recommendations.source` (`auto`/`local`/`anilist`).
 - [ ] Claves i18n ES/EN con paridad y tests.
-- [ ] Tests de renderer para el badge y los toggles.
+- [ ] Tests de renderer para los toggles.
+
+## 6. Disponibilidad editorial (change futuro `disponibilidad-editorial`)
+
+- [ ] Scraping por editorial con contrato común `{title, url, available, price, fetchedAt}`.
+- [ ] Badge informativo (editorial + `fetchedAt`) en `RecommendationModal`.
+- [ ] Filtro opcional "solo disponibles" (default desactivado), sin bloquear recomendaciones.
 
 ## 7. Documentación y release
 
 - [ ] Actualizar `docs/desktop.md` y README (origen de datos, frecuencia de refresco, limitaciones).
-- [ ] Sincronizar `aspec/specs/recomendaciones/spec.md` y archivar el change.
+- [ ] Sincronizar `aspec/specs/recomendaciones/spec.md` con el delta de este change, y archivar el
+      change en `aspec/changes/archive/` con el prefijo de fecha
+      (`aspec/changes/archive/AAAA-MM-DD-recomendaciones-locales-anilist/`).
 - [ ] Correr los gates del AGENTS.md y el smoke del AppImage antes de release.
