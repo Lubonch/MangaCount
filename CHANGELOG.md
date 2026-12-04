@@ -3,6 +3,18 @@
 Todos los cambios relevantes de MangaCount. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [2.5.2] - 2026-12-04
+
+### Changed
+
+- **Dependencias**: `electron` 44.7.2 → 45.5.0, `undici` 6.29.1 → 8.12.2,
+  `better-sqlite3` 13.0.3 → 13.1.1, `discord.js` 14.27.0 → 14.28.1,
+  `electron-updater` 6.8.9 → 6.8.11 y `electron-builder` 26.0.0 → 26.18.0.
+- **Dependencias del renderer**: `vite` 8.3.4 → 8.4.0, `@vitest/coverage-v8` 5.0.5 → 5.1.2,
+  `@vitejs/plugin-react` 6.1.2 → 6.3.0, `eslint` 10.0.0 → 10.15.0,
+  `@testing-library/user-event` 14.6.8 → 14.6.13, `@types/react` 19.3.0 → 19.3.3,
+  `eslint-plugin-react-refresh` 0.5.7 → 0.5.8 y `globals` 17.13.0 → 17.14.0.
+
 ## [2.5.1] - 2026-10-21
 
 ### Fixed
