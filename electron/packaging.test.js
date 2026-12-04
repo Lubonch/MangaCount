@@ -11,7 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { build } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const { build } = pkg;
 
 function walkJs(dir) {
   const out = [];
@@ -65,5 +66,29 @@ describe('packaging: build.files cubre los imports de runtime', () => {
 
   it('los tests no se empaquetan', () => {
     assert.ok(!isPackaged('shared/i18n/i18n.test.js'));
+  });
+});
+
+// Guards the Windows auto-update asset name. electron-builder derives the
+// `path` it writes in `latest.yml` from the artifact name, but GitHub rewrites
+// spaces in uploaded assets to dots. If the two differ (e.g. "MangaCount Setup
+// 2.5.2.exe" vs "MangaCount.Setup.2.5.2.exe"), electron-updater requests a file
+// that does not exist and gets a 404. Pinning a space-free artifactName keeps
+// the local file, the `latest.yml` path and the GitHub asset identical.
+describe('packaging: el instalador de Windows tiene un nombre estable', () => {
+  const artifactName = build.nsis?.artifactName ?? build.win?.artifactName;
+
+  it('define un artifactName sin espacios para el instalador NSIS', () => {
+    assert.ok(artifactName, 'build.nsis.artifactName (o build.win.artifactName) debe estar definido');
+    assert.ok(!/\s/.test(artifactName), `artifactName no debe contener espacios: "${artifactName}"`);
+  });
+
+  it('resuelve al mismo nombre que publica latest.yml y GitHub', () => {
+    const resolved = artifactName
+      .replace(/\$\{productName\}/g, build.productName)
+      .replace(/\$\{version\}/g, pkg.version)
+      .replace(/\$\{ext\}/g, 'exe');
+    assert.equal(resolved, `${build.productName}-Setup-${pkg.version}.exe`);
+    assert.ok(!/\s/.test(resolved), `el asset publicado no debe tener espacios: "${resolved}"`);
   });
 });

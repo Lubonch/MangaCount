@@ -80,7 +80,7 @@ negocio a Node.
 Los instaladores se publican en **[GitHub Releases](https://github.com/Lubonch/MangaCount/releases)**
 para cada tag `v*`:
 
-- **Windows**: `MangaCount.Setup.<version>.exe` (instalador NSIS)
+- **Windows**: `MangaCount-Setup-<version>.exe` (instalador NSIS)
 - **Debian / Ubuntu**: `mangacount_<version>_amd64.deb`
 - **Arch y otras distros**: `MangaCount-<version>.AppImage`
 

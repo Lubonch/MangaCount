@@ -3,6 +3,15 @@
 Todos los cambios relevantes de MangaCount. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [Unreleased]
+
+### Fixed
+
+- **Auto-update de Windows**: el instalador NSIS ahora usa un `artifactName` sin espacios
+  (`MangaCount-Setup-<versión>.exe`), de modo que el archivo local, el `path` de `latest.yml` y el
+  asset publicado en GitHub coinciden y `electron-updater` deja de recibir 404. Además, el workflow de
+  release sube también el `.exe.blockmap`, habilitando el update diferencial en Windows.
+
 ## [2.5.2] - 2026-12-04
 
 ### Changed
