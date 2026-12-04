@@ -46,6 +46,17 @@ jobs:
             package-lock.json
             mangacount.client/package-lock.json
 
+      # El node-gyp que trae el npm del runner no reconoce Visual Studio 2026
+      # (carpeta "18") y falla al compilar better-sqlite3. node-gyp 12.4.0 sí lo
+      # soporta; lo forzamos para las install scripts de npm ci.
+      - name: Use node-gyp 12 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm install -g node-gyp@12.4.0
+          $gyp = Join-Path (npm root -g) 'node-gyp/bin/node-gyp.js'
+          "npm_config_node_gyp=$gyp" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Install main dependencies
         run: npm ci
 
