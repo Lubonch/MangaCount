@@ -57,10 +57,11 @@ incompatible sin interrumpir la aplicación. El runtime NO SHALL ejecutar scrapi
 
 ### Requirement: Join por identificador externo y título normalizado
 
-The system SHALL cruzar los ítems de disponibilidad con la app por `externalId` del origen cuando el
-mapeo exista y, en su defecto, por `normalizedTitle` más editorial, usando la normalización compartida
-del repositorio. El ETL SHALL emitir un **reporte de no-matcheados** para distinguir "sin dato" de
-"no disponible".
+The system SHALL usar el `externalId` del origen como clave de **deduplicación y refresco** de cada
+ítem (no como clave de cruce con AniList) y SHALL cruzar los ítems de disponibilidad con la app por
+`normalizedTitle` más editorial, usando la normalización compartida del repositorio; si en el futuro
+existe un identificador común como ISBN, podrá preferirse sin cambiar el contrato. El ETL SHALL
+emitir un **reporte de no-matcheados** para distinguir "sin dato" de "no disponible".
 
 #### Scenario: Match por título normalizado
 
