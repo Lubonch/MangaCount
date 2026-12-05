@@ -3,9 +3,15 @@
 ### Requirement: Dataset local versionado de AniList
 
 The system SHALL incluir en el bundle un dataset local e inmutable construido a partir de AniList,
-con un `manifest.json` que declare versión, fecha de generación, cantidad de obras y checksum, y SHALL
-rechazar un dataset inválido o incompatible sin interrumpir la aplicación. El dataset SHALL contener
-tags/géneros/demografía, popularidad y el identificador de AniList de cada obra.
+comprimido como `dataset.json.gz` y acompañado por un `manifest.json` que declare versión, fecha de
+generación, top-N, tamaño de vocabulario, cantidad de obras y checksum SHA-256, y SHALL rechazar un
+dataset inválido, corrupto o incompatible sin interrumpir la aplicación. El dataset SHALL contener
+tags/géneros/demografía, popularidad, volúmenes, `isAdult` y el identificador de AniList de cada obra.
+
+El dataset SHALL representar los vectores de cada obra de forma **sparse** (solo entradas no nulas,
+como mapa `índice→peso`), con **IDF precalculado** y vocabulario de tags podado a 1–2k términos; NO
+SHALL serializar arrays densos de floats. El dataset SHALL limitarse a un top-N de obras por
+popularidad (default 5000, el tope de un walk de `Page` de AniList; 10k requiere particionar consultas).
 
 #### Scenario: Dataset válido disponible
 
@@ -14,15 +20,20 @@ tags/géneros/demografía, popularidad y el identificador de AniList de cada obr
 
 #### Scenario: Dataset inválido o ausente
 
-- **WHEN** el dataset no existe, no parsea o su checksum/versión no coinciden
+- **WHEN** el dataset no existe, no parsea, o su checksum/versión no coinciden
 - **THEN** la app registra el error y continúa con el flujo de recomendaciones actual (AniList en vivo y motor local), sin romper la UI
+
+#### Scenario: Representación sparse acotada
+
+- **WHEN** se genera el dataset
+- **THEN** cada vector de obra contiene solo entradas no nulas, el IDF está precalculado y el vocabulario está podado, de modo que el `.json.gz` se mantiene bajo el presupuesto de tamaño
 
 ### Requirement: Motor de similitud local low-end
 
 The system SHALL calcular recomendaciones en JavaScript puro, sin GPU ni modelos neuronales, usando
-similitud de coseno entre el vector de gustos del perfil y los vectores del dataset, con memoria
-acotada y carga lazy. El vector del perfil SHALL construirse a partir de las obras owned, resolviendo
-el id de AniList por `MangaExternalRef` cuando exista.
+similitud de coseno entre el vector de gustos del perfil y los vectores sparse del dataset, con
+memoria acotada y carga lazy del `.json.gz`. El vector del perfil SHALL construirse a partir de las
+obras owned, resolviendo el id de AniList por `MangaExternalRef` cuando exista.
 
 #### Scenario: Recomendar sin red
 
@@ -33,27 +44,6 @@ el id de AniList por `MangaExternalRef` cuando exista.
 
 - **WHEN** las obras owned no tienen `MangaExternalRef`
 - **THEN** el vector se arma con los tokens del motor local (título, editorial, géneros) y la recomendación sigue funcionando
-
-### Requirement: Disponibilidad editorial informativa
-
-The system SHALL exponer por candidata un objeto `availability` con editorial, país, URL, estado y
-`fetchedAt`, proveniente del ETL, y SHALL permitir filtrar por "solo disponibles". La ausencia o
-antigüedad del dato NO SHALL impedir recomendar la obra.
-
-#### Scenario: Candidata con disponibilidad
-
-- **WHEN** una candidata tiene una entrada de disponibilidad en el dataset
-- **THEN** la respuesta incluye `availability` y la UI muestra editorial y fecha del dato
-
-#### Scenario: Candidata sin disponibilidad
-
-- **WHEN** una candidata no tiene datos de editorial o están vencidos
-- **THEN** se recomienda igual, sin badge de disponibilidad
-
-#### Scenario: Filtro solo disponibles
-
-- **WHEN** el usuario activa "solo disponibles"
-- **THEN** se excluyen las candidatas sin disponibilidad vigente y la lista se completa con otras fuentes si hace falta
 
 ### Requirement: Orquestación de fuentes con fallback
 

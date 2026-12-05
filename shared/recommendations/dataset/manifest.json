@@ -1,0 +1,11 @@
+{
+  "anilistSnapshot": "2026-12-04",
+  "bytes": 1020607,
+  "count": 5000,
+  "generatedAt": "2026-12-04T22:25:38Z",
+  "sha256": "0386bc034399716253b640de4105f9c8a84d2530ba02c58eb873876c1ccdc87a",
+  "source": "anilist",
+  "topN": 5000,
+  "version": 1,
+  "vocabSize": 426
+}

@@ -67,6 +67,16 @@ describe('packaging: build.files cubre los imports de runtime', () => {
   it('los tests no se empaquetan', () => {
     assert.ok(!isPackaged('shared/i18n/i18n.test.js'));
   });
+
+  it('el dataset de recomendaciones está en build.files', () => {
+    const dataset = 'shared/recommendations/dataset/dataset.json.gz';
+    assert.ok(isPackaged(dataset), 'dataset gzip dentro del asar');
+    assert.ok(fs.existsSync(path.join(root, dataset)), 'el dataset gzip existe en el repo');
+    assert.ok(
+      isPackaged('shared/recommendations/dataset/manifest.json'),
+      'manifest dentro del asar',
+    );
+  });
 });
 
 // Guards the Windows auto-update asset name. electron-builder derives the
