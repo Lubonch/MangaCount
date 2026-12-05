@@ -210,13 +210,11 @@ cantidad por defecto de recomendaciones (1–10, default 5).
 
 ## Recomendaciones
 
-Las **recomendaciones** sugieren series que todavía no tenés. Hay dos fuentes, en este orden:
-
-1. **AniList (dinámicas)** — a partir de las series de tu colección, la app recorre el grafo de
-   recomendaciones colaborativas de AniList (sin API key) y puntúa las candidatas por el rating de la
-   comunidad más la similitud temática con tu colección.
-2. **Motor local (fallback)** — si AniList no responde (sin red, timeout, rate limit), la app cae a un
-   motor puramente local y léxico sobre un catálogo chico incluido (`shared/recommendations`).
+Las **recomendaciones** sugieren series que todavía no tenés. Primero corre un motor local offline: la app
+incluye un dataset generado desde AniList (`shared/recommendations/dataset`) y puntúa candidatas por
+similitud con tu colección, sin red. Solo si esa fuente no está disponible o no alcanza, la orquestación cae
+a **AniList (dinámicas)** — recorriendo su grafo de recomendaciones colaborativas — y por último a un
+catálogo fijo chico incluido.
 
 ### Feedback
 
@@ -228,8 +226,12 @@ Las **recomendaciones** sugieren series que todavía no tenés. Hay dos fuentes,
 
 ### Ajustes de recomendaciones
 
-**Settings → Recomendaciones**: activar/desactivar, tamaño de la lista (1–25, default 10) y cuántos días
-se recuerda una recomendación ya vista (1–365, default 30).
+**Settings → Recomendaciones**: activar/desactivar, tamaño de la lista (1–25, default 10), cuántos días se
+recuerda una recomendación ya vista (1–365, default 30) y la **fuente**: `auto` (dataset local → AniList en
+vivo → catálogo fijo), `local` (solo dataset offline) o `anilist` (solo AniList en vivo).
+
+> La disponibilidad editorial (país/idioma) y el filtro `onlyAvailable` todavía no están implementados:
+> quedan para un change de scraping aparte.
 
 ## Desarrollo
 
