@@ -62,6 +62,7 @@
     },
     "files": [
       "electron/**/*",
+      "!electron/**/__fixtures__/**",
       "shared/**/*",
       "!shared/**/*.test.js",
       "mangacount.client/dist/**/*",

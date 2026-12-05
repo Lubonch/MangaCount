@@ -16,8 +16,7 @@ import {
   getMangaById,
 } from '../services/catalog-base.js';
 import { formats, publishers } from '../db/repositories/catalogs.js';
-import { getRecommendations } from '../services/recommendations.js';
-import { getAnilistRecommendations } from '../services/anilist-recommendations.js';
+import { getProfileRecommendations, normalizeRecommendationSource } from '../services/recommendations.js';
 import { dismiss } from '../db/repositories/recommendation-feedback.js';
 import { upsertRef } from '../db/repositories/manga-external-refs.js';
 import { createManga } from '../db/repositories/mangas.js';
@@ -137,19 +136,18 @@ export const handlers = {
   'format:create': ({ db }, { name }) => formats.create(db, name),
   'publisher:list': ({ db }) => publishers.list(db),
   'publisher:create': ({ db }, { name }) => publishers.create(db, name),
-  // Recommendations: AniList if enabled; if it returns `null` (no resolvable
-  // seeds or a total failure) it falls back to the local engine with `provider: 'local'`.
-  'recommendation:get': async ({ db, dataDir }, { profileId, limit } = {}) => {
+  // Recommendations: one orchestrated pass over the local dataset, live AniList
+  // (when enabled) and the fixed catalog, with a single filter/feedback layer.
+  // `source` (auto|local|anilist) comes from preferences; `auto` is the default.
+  'recommendation:get': async ({ db, dataDir, logger }, { profileId, limit, source } = {}) => {
     const prefs = dataDir ? loadResolvedPrefs(dataDir) : resolvePrefs({});
-    if (prefs.recommendations.enabled) {
-      const anilist = await getAnilistRecommendations(db, profileId, {
-        limit: limit ?? prefs.recommendations.limit,
-        seenTtlDays: prefs.recommendations.seenTtlDays,
-        includeAdult: prefs.showAdultCovers,
-      });
-      if (anilist) return anilist;
-    }
-    return getRecommendations(db, profileId, limit);
+    return getProfileRecommendations(db, profileId, limit ?? prefs.recommendations.limit, {
+      source: source ?? prefs.recommendations.source,
+      seenTtlDays: prefs.recommendations.seenTtlDays,
+      includeAdult: prefs.showAdultCovers,
+      enabled: prefs.recommendations.enabled,
+      logger,
+    });
   },
   'recommendation:dismiss': ({ db, dataDir }, { profileId, provider = PROVIDER, externalId } = {}) => {
     const t = getTranslator(dataDir);
@@ -195,6 +193,7 @@ export const handlers = {
       enabled: config.enabled ?? prefs.recommendations.enabled,
       limit,
       seenTtlDays,
+      source: normalizeRecommendationSource(config.source ?? prefs.recommendations.source),
     };
     savePrefs(dataDir, { ...prefs, recommendations });
     return recommendations;

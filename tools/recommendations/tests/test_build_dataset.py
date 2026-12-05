@@ -143,6 +143,27 @@ class ValidationTests(unittest.TestCase):
         errors = build_dataset.validate_dataset(dataset)
         self.assertTrue(any("out of range" in error for error in errors))
 
+    def test_rejects_duplicate_vocabulary_terms(self):
+        dataset = build_dataset.build_dataset(
+            load_media(), top_n=6, max_terms=50, generated_at=FIXED_GENERATED_AT
+        )
+        dataset["vocabulary"][1] = dataset["vocabulary"][0]
+        errors = build_dataset.validate_dataset(dataset)
+        self.assertTrue(any("duplicate term" in error for error in errors))
+
+    def test_rejects_non_finite_or_non_positive_idf(self):
+        dataset = build_dataset.build_dataset(
+            load_media(), top_n=6, max_terms=50, generated_at=FIXED_GENERATED_AT
+        )
+        dataset["idf"][0] = float("nan")
+        dataset["idf"][1] = 0
+        dataset["idf"][2] = -1.5
+        errors = build_dataset.validate_dataset(dataset)
+        self.assertTrue(any("idf[0]" in error for error in errors))
+        self.assertTrue(any("idf[1]" in error for error in errors))
+        self.assertTrue(any("idf[2]" in error for error in errors))
+        self.assertFalse(any("inf" in error and "idf" not in error for error in errors))
+
 
 class CommittedDatasetTests(unittest.TestCase):
     def test_committed_dataset_is_valid_and_within_budget_if_present(self):

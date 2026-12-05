@@ -32,19 +32,19 @@ futuro `disponibilidad-editorial`.
 - [x] Versionar `shared/recommendations/dataset/dataset.json.gz` + `manifest.json`.
 - [x] Verificar que el dataset cae bajo `build.files` (`shared/**/*`) y en
       `electron/packaging.test.js`.
-- [ ] Validación de esquema/checksum al cargar; dataset inválido o ausente → fallback sin error.
+- [x] Validación de esquema/checksum al cargar; dataset inválido o ausente → fallback sin error.
 
 ## 4. Motor runtime (JS, fase 2)
 
-- [ ] `electron/main/services/local-recommendations.js`: carga lazy del `.json.gz` (fflate) + caché,
+- [x] `electron/main/services/local-recommendations.js`: carga lazy del `.json.gz` (zlib de Node) + caché,
       vector del perfil (owned vía `MangaExternalRef` + tags), coseno y bonus de popularidad.
-- [ ] Filtros compartidos: owned, `RecommendationDismissal`, `RecommendationSeen`, +18.
-- [ ] `recommendation:get` con `source` (`auto|local|anilist`) y relleno local → AniList → catálogo.
-- [ ] Tests de scoring, filtros, dataset inválido y fallback.
+- [x] Filtros compartidos: owned, `RecommendationDismissal`, `RecommendationSeen`, +18.
+- [x] `recommendation:get` con `source` (`auto|local|anilist`) y relleno local → AniList → catálogo.
+- [x] Tests de scoring, filtros, dataset inválido y fallback.
 
-## 5. UI, Settings e i18n (fase 2)
+## 5. UI, Settings e i18n (fase 4)
 
-- [ ] Preferencia `recommendations.source` (`auto`/`local`/`anilist`).
+- [x] Preferencia `recommendations.source` (`auto`/`local`/`anilist`) en datos/config (UI pendiente).
 - [ ] Claves i18n ES/EN con paridad y tests.
 - [ ] Tests de renderer para los toggles.
 
