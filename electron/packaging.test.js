@@ -37,6 +37,12 @@ function globToRegExp(glob) {
   return new RegExp(`^${body}$`);
 }
 
+// Size budget for the bundled recommendation dataset. It ships inside the
+// app.asar and is generated offline from the AniList ETL; if it grows past this
+// cap the installer/download size is at risk, so the test fails instead of
+// shipping an oversized artifact. Keep in sync with the ETL's manifest check.
+const MAX_DATASET_GZIP_BYTES = 3 * 1024 * 1024; // 3 MB
+
 const include = build.files.filter((p) => !p.startsWith('!')).map(globToRegExp);
 const exclude = build.files.filter((p) => p.startsWith('!')).map((p) => globToRegExp(p.slice(1)));
 const isPackaged = (rel) =>
@@ -75,6 +81,15 @@ describe('packaging: build.files cubre los imports de runtime', () => {
     assert.ok(
       isPackaged('shared/recommendations/dataset/manifest.json'),
       'manifest dentro del asar',
+    );
+  });
+
+  it('el dataset gzip respeta el presupuesto de tamaño', () => {
+    const dataset = path.join(root, 'shared/recommendations/dataset/dataset.json.gz');
+    const { size } = fs.statSync(dataset);
+    assert.ok(
+      size <= MAX_DATASET_GZIP_BYTES,
+      `dataset.json.gz pesa ${size} bytes y supera el máximo de ${MAX_DATASET_GZIP_BYTES} bytes (${MAX_DATASET_GZIP_BYTES / (1024 * 1024)} MB)`,
     );
   });
 });

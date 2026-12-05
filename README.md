@@ -209,13 +209,11 @@ number of recommendations (1–10, default 5).
 
 ## Recommendations
 
-**Recommendations** suggest series you don't own yet. There are two sources, in this order:
-
-1. **AniList (dynamic)** — starting from the series in your collection, the app walks AniList's
-   collaborative recommendation graph (no API key needed) and scores the candidates by community rating
-   plus thematic similarity with your collection.
-2. **Local engine (fallback)** — if AniList is unreachable (offline, timeout, rate limit), the app falls
-   back to a purely local, lexical engine over a small bundled catalog (`shared/recommendations`).
+**Recommendations** suggest series you don't own yet. A local, offline engine runs first: the app ships a
+dataset generated from AniList (`shared/recommendations/dataset`) and scores candidates by similarity with
+your collection, with no network. Only when that source is unavailable or short does the orchestration fall
+back to **AniList (dynamic)** — walking its collaborative recommendation graph — and finally to a small
+fixed bundled catalog.
 
 ### Feedback
 
@@ -228,8 +226,12 @@ number of recommendations (1–10, default 5).
 
 ### Recommendation settings
 
-**Settings → Recommendations**: enable/disable, list size (1–25, default 10) and for how many days a
-seen recommendation is remembered (1–365, default 30).
+**Settings → Recommendations**: enable/disable, list size (1–25, default 10), for how many days a seen
+recommendation is remembered (1–365, default 30) and the **source**: `auto` (local dataset → live AniList
+→ fixed catalog), `local` (offline dataset only) or `anilist` (live AniList only).
+
+> Editorial availability (country/language) and the `onlyAvailable` filter are not implemented yet; they
+> are tracked in a separate scraping change.
 
 ## Development
 

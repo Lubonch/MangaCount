@@ -159,9 +159,15 @@ Sin token o sin red el bot queda *apagado* y la app funciona normal. Los fallos 
 
 ## Recomendaciones
 
-Dos fuentes, en este orden: **AniList** (grafo de recomendaciones colaborativas, sin API key, a partir
-de las series de la colección) y, si AniList no responde (sin red, timeout, rate limit), el **motor
-local** (`shared/recommendations`, léxico, sobre un catálogo chico incluido).
+Motor local offline: la app empaqueta un dataset (`shared/recommendations/dataset/dataset.json.gz`,
+vectores sparse generados desde AniList) y un motor runtime que puntúa candidatas por similitud con la
+colección, sin red. La orquestación prueba las fuentes en este orden: **dataset local** (offline) →
+**AniList en vivo** (grafo de recomendaciones colaborativas, sin API key) → **catálogo fijo** incluido;
+si una no responde o no alcanza, pasa a la siguiente.
+
+La preferencia `recommendations.source` (`auto|local|anilist`, default `auto`) elige la fuente desde
+**Settings → Recomendaciones**: `auto` (todas, en el orden anterior), `local` (solo dataset offline) o
+`anilist` (solo AniList en vivo).
 
 El usuario puede marcar una recomendación como **"Ya lo tengo"** (la vincula a un manga propio vía
 `MangaExternalRef`, o lo crea con el nombre que elija) o **"No viable"** (descarte permanente por
@@ -169,7 +175,10 @@ perfil). La lista mantiene su tamaño rellenando con la siguiente candidata, y l
 `seenTtlDays` días.
 
 Los ajustes viven en **Settings → Recomendaciones**: `enabled` (default true), `limit` (1–25, default
-10) y `seenTtlDays` (1–365, default 30).
+10), `seenTtlDays` (1–365, default 30) y `source`.
+
+> La disponibilidad editorial (país/idioma) y el filtro `onlyAvailable` todavía no están implementados:
+> quedan para un change de scraping aparte.
 
 ## Actualizaciones
 

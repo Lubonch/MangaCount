@@ -68,7 +68,7 @@ function setupDefaults() {
   api.backupList.mockResolvedValue([])
   api.botConfigGet.mockResolvedValue({ enabled: false, guildId: null, allowedUserIds: [], status: 'apagado', hasToken: false })
   api.botAutostartGet.mockResolvedValue({ enabled: false })
-  api.recommendationConfigGet.mockResolvedValue({ enabled: true, limit: 10, seenTtlDays: 30 })
+  api.recommendationConfigGet.mockResolvedValue({ enabled: true, limit: 10, seenTtlDays: 30, source: 'auto' })
   api.entryImportPreview.mockResolvedValue({ totalRows: 0, duplicates: [] })
   api.entryImportCommit.mockResolvedValue({ imported: 1, merged: 0, created: 1 })
 }
@@ -1190,7 +1190,7 @@ describe('SettingsModal', () => {
     const user = userEvent.setup()
     api.recommendationConfigSet.mockResolvedValue({ enabled: true, limit: 5, seenTtlDays: 60 })
     render(<SettingsModal isOpen onClose={() => {}} selectedProfile={profile} />)
-    await waitFor(() => expect(screen.getByText('Recomendaciones (AniList)')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Recomendaciones')).toBeInTheDocument())
 
     const limit = screen.getByLabelText('Cantidad de recomendaciones')
     await user.clear(limit)
@@ -1198,7 +1198,7 @@ describe('SettingsModal', () => {
     await user.click(screen.getByLabelText('Guardar recomendaciones'))
 
     await waitFor(() => expect(api.recommendationConfigSet).toHaveBeenCalled())
-    expect(api.recommendationConfigSet.mock.calls[0][0]).toMatchObject({ enabled: true, limit: 5 })
+    expect(api.recommendationConfigSet.mock.calls[0][0]).toMatchObject({ enabled: true, limit: 5, source: 'auto' })
     expect(await screen.findByText('Configuración de recomendaciones guardada.')).toBeInTheDocument()
   })
 
@@ -1211,5 +1211,29 @@ describe('SettingsModal', () => {
     await user.click(screen.getByLabelText('Guardar recomendaciones'))
 
     expect(await screen.findByText('No se pudo guardar: rec fail')).toBeInTheDocument()
+  })
+
+  it('muestra el selector de fuente de recomendaciones con el valor actual', async () => {
+    api.recommendationConfigGet.mockResolvedValue({ enabled: true, limit: 10, seenTtlDays: 30, source: 'local' })
+    render(<SettingsModal isOpen onClose={() => {}} selectedProfile={profile} />)
+
+    const select = await screen.findByLabelText('Fuente de recomendaciones')
+    expect(select).toHaveValue('local')
+    expect(within(select).getByRole('option', { name: 'Automático (local y luego AniList)' })).toHaveValue('auto')
+    expect(within(select).getByRole('option', { name: 'Local (sin conexión)' })).toHaveValue('local')
+    expect(within(select).getByRole('option', { name: 'AniList' })).toHaveValue('anilist')
+  })
+
+  it('persiste la fuente de recomendaciones elegida', async () => {
+    const user = userEvent.setup()
+    api.recommendationConfigSet.mockResolvedValue({ enabled: true, limit: 10, seenTtlDays: 30, source: 'anilist' })
+    render(<SettingsModal isOpen onClose={() => {}} selectedProfile={profile} />)
+
+    const select = await screen.findByLabelText('Fuente de recomendaciones')
+    await user.selectOptions(select, 'anilist')
+    await user.click(screen.getByLabelText('Guardar recomendaciones'))
+
+    await waitFor(() => expect(api.recommendationConfigSet).toHaveBeenCalled())
+    expect(api.recommendationConfigSet.mock.calls[0][0]).toMatchObject({ source: 'anilist' })
   })
 })

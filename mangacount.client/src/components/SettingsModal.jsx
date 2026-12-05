@@ -65,7 +65,7 @@ const SettingsModal = ({ isOpen, onClose, selectedProfile, onImportSuccess, onDa
   const [backups, setBackups] = useState([]);
   const [backupListStatus, setBackupListStatus] = useState('idle');
   const [bot, setBot] = useState({ enabled: false, guildId: '', allowedUserIds: [], pendingLimitEnabled: true, pendingLimit: 20, ephemeralReplies: false, confirmTtlMinutes: 5, recommendLimit: 5, status: 'apagado', hasToken: false });
-  const [recommendations, setRecommendations] = useState({ enabled: true, limit: 10, seenTtlDays: 30 });
+  const [recommendations, setRecommendations] = useState({ enabled: true, limit: 10, seenTtlDays: 30, source: 'auto' });
   const [token, setToken] = useState('');
   const [generalMessage, setGeneralMessage] = useState('');
   const [backupMessage, setBackupMessage] = useState('');
@@ -292,6 +292,7 @@ const SettingsModal = ({ isOpen, onClose, selectedProfile, onImportSuccess, onDa
         enabled: recommendations.enabled !== false,
         limit: Number(recommendations.limit) || 10,
         seenTtlDays: Number(recommendations.seenTtlDays) || 30,
+        source: recommendations.source ?? 'auto',
       });
       setRecommendations((prev) => ({ ...prev, ...saved }));
       setRecMessage(t('settings.recSaved'));
@@ -758,6 +759,19 @@ const SettingsModal = ({ isOpen, onClose, selectedProfile, onImportSuccess, onDa
                 onChange={(e) => setRecommendations((r) => ({ ...r, enabled: e.target.checked }))}
               />
               {t('settings.recEnabled')}
+            </label>
+
+            <label className="settings-field">
+              {t('settings.recSource')}
+              <select
+                aria-label={t('settings.ariaRecSource')}
+                value={recommendations.source ?? 'auto'}
+                onChange={(e) => setRecommendations((r) => ({ ...r, source: e.target.value }))}
+              >
+                <option value="auto">{t('settings.recSourceAuto')}</option>
+                <option value="local">{t('settings.recSourceLocal')}</option>
+                <option value="anilist">{t('settings.recSourceAnilist')}</option>
+              </select>
             </label>
 
             <div className="settings-field settings-inline">
