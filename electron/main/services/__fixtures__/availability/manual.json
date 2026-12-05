@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-04T00:00:00Z",
+  "demo": true,
+  "demoNote": "DEMO fixture for tests only. These are not real stock values.",
+  "items": [
+    {
+      "source": "manual",
+      "editorial": "Ivrea",
+      "title": "Monster",
+      "available": true,
+      "fetchedAt": "2026-12-04T00:00:00Z",
+      "externalId": "demo-ivrea-monster",
+      "url": "https://example.com/monster",
+      "note": "DEMO"
+    },
+    {
+      "source": "manual",
+      "editorial": "Ivrea",
+      "title": "Pluto",
+      "available": false,
+      "fetchedAt": "2026-12-03T00:00:00Z"
+    },
+    {
+      "source": "manual",
+      "editorial": "Panini",
+      "title": "Monster",
+      "available": true,
+      "fetchedAt": "2026-12-02T00:00:00Z"
+    }
+  ]
+}

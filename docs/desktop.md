@@ -177,8 +177,53 @@ perfil). La lista mantiene su tamaño rellenando con la siguiente candidata, y l
 Los ajustes viven en **Settings → Recomendaciones**: `enabled` (default true), `limit` (1–25, default
 10), `seenTtlDays` (1–365, default 30) y `source`.
 
-> La disponibilidad editorial (país/idioma) y el filtro `onlyAvailable` todavía no están implementados:
-> quedan para un change de scraping aparte.
+> La disponibilidad editorial es **informativa y opcional**; ver la sección siguiente. El filtro
+> `onlyAvailable` sigue diferido (no forma parte del contrato de esta fase).
+
+## Disponibilidad editorial (manual/curada)
+
+Cada recomendación puede mostrar un badge de disponibilidad con la editorial y la fecha del dato. Es
+**información**: nunca cambia el puntaje, el orden, el límite ni bloquea una recomendación. Si no hay
+dato, la tarjeta se muestra igual, sin badge. Un ítem ausente significa **"sin dato"**, no "agotado":
+`available` solo es `true`/`false` cuando la fuente lo afirma.
+
+La fuente de esta fase es **manual/curada** —sin scraping ni red—: se edita
+[`shared/availability/manual.json`](../shared/availability/manual.json) y se genera un **artefacto
+inmutable** (`shared/availability/dataset.json.gz` + `manifest.json`, con `sha256`). El runtime consume
+el artefacto (no `manual.json`) de forma lazy y validada, verifica versión/checksum, lo indexa por
+**título normalizado + editorial** (usando `shared/recommendations/normalize.js`) y adjunta
+`availability` a los ítems que matchean. Las candidatas de AniList/dataset que no traen `publisher` no
+muestran badge (no se adivina la editorial).
+
+### Cómo cargar o editar disponibilidad
+
+1. Editá `shared/availability/manual.json` (esquema y ejemplos en
+   [`shared/availability/README.md`](../shared/availability/README.md)). No inventes stock: cargá un
+   dato solo si lo confirmaste, con su `fetchedAt`. `source`/`externalId` son opcionales en la fuente:
+   el build los completa.
+2. Validá y regenerá el artefacto con una fecha fija (reproducible):
+
+   ```bash
+   node tools/availability/validate_manual.js
+   node tools/availability/build_availability.js --generated-at 2026-12-05T00:00:00Z
+   ```
+
+   O `npm run build:availability -- --generated-at 2026-12-05T00:00:00Z`.
+3. Commiteá `manual.json` **y** `dataset.json.gz` + `manifest.json`, y reiniciá la app.
+
+El artefacto es **inmutable** y el runtime lo cachea por proceso (incluido un **negative-cache de 30 s**
+para artefactos corruptos). Por eso, tras regenerarlo hay que **reiniciar la app** para tomar el archivo
+nuevo. Si falta, es inválido o no hay match, las recomendaciones se devuelven igual, sin badge.
+
+El artefacto de producción arranca **vacío** (`items: []`): la app funciona igual, sin badges. Los
+tests usan un fixture demo en `electron/main/services/__fixtures__/availability/`, que no se empaqueta.
+
+### Scraping (pendiente de permiso)
+
+No se implementa scraping en esta fase. El análisis está en
+[`docs/disponibilidad-editorial-tos.md`](disponibilidad-editorial-tos.md): ninguna editorial autoriza
+claramente la reutilización automatizada. Cualquier fuente futura requerirá **permiso escrito** y
+respetar `robots.txt`/ToS; mientras tanto se cubre con `manual.json`.
 
 ## Actualizaciones
 

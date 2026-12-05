@@ -191,6 +191,36 @@
     margin-top: 8px;
 }
 
+.recommendation-availability {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+}
+
+.recommendation-availability-badge {
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 600;
+    border: 1px solid var(--border-color);
+}
+
+.recommendation-availability.is-available .recommendation-availability-badge {
+    color: var(--color-success, #2e7d32);
+    border-color: var(--color-success, #2e7d32);
+}
+
+.recommendation-availability.is-unavailable .recommendation-availability-badge {
+    color: var(--text-secondary);
+    border-color: var(--border-color);
+}
+
+.recommendation-availability-date {
+    color: var(--text-secondary);
+}
+
 @media (max-width: 768px) {
     .recommendation-overlay {
         padding: 12px;

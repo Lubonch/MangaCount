@@ -70,6 +70,21 @@ describe('packaging: build.files cubre los imports de runtime', () => {
     assert.ok(isPackaged('mangacount.client/dist/index.html'), 'mangacount.client/dist');
   });
 
+  it('el artefacto de disponibilidad está en build.files y el fixture demo no', () => {
+    const dataset = 'shared/availability/dataset.json.gz';
+    const manifest = 'shared/availability/manifest.json';
+    assert.ok(isPackaged('shared/availability/validate.js'), 'validador de disponibilidad');
+    assert.ok(isPackaged('shared/availability/manual.json'), 'fuente manual editable');
+    assert.ok(isPackaged(dataset), 'dataset.json.gz dentro del asar');
+    assert.ok(isPackaged(manifest), 'manifest.json dentro del asar');
+    assert.ok(fs.existsSync(path.join(root, dataset)), 'el dataset de disponibilidad existe');
+    assert.ok(fs.existsSync(path.join(root, manifest)), 'el manifest de disponibilidad existe');
+    assert.ok(
+      !isPackaged('electron/main/services/__fixtures__/availability/manual.json'),
+      'el fixture demo no debe empaquetarse'
+    );
+  });
+
   it('los tests no se empaquetan', () => {
     assert.ok(!isPackaged('shared/i18n/i18n.test.js'));
   });

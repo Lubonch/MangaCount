@@ -17,6 +17,7 @@ import {
   markRecommendationsSeen,
   selectRecommendationItems,
 } from './anilist-recommendations.js';
+import { attachAvailability } from './availability.js';
 import { loadLocalDataset, scoreLocalCandidates } from './local-recommendations.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -145,6 +146,7 @@ export async function getProfileRecommendations(
     timeoutMs = 12000,
     now = new Date(),
     datasetDir,
+    availabilityDir,
     logger,
   } = {}
 ) {
@@ -212,6 +214,10 @@ export async function getProfileRecommendations(
 
   markRecommendationsSeen(db, profileId, items, now);
 
+  // Editorial availability is informational: attached after selection and seen
+  // marking, so it cannot change score, order, filters, limit or feedback.
+  const itemsWithAvailability = attachAvailability(items, { availabilityDir, logger });
+
   const usedSources = [];
   if (datasetCandidates.length > 0) usedSources.push('dataset');
   if (anilistUsed) usedSources.push('anilist');
@@ -225,7 +231,7 @@ export async function getProfileRecommendations(
     isConfident: hasExternalItems ? true : catalog?.isConfident ?? false,
     availableCount: items.length,
     blockedByImportCount: catalog?.blockedByImportCount ?? 0,
-    items,
+    items: itemsWithAvailability,
     limit: safeLimit,
     inference: catalog?.inference ?? null,
     exhausted: items.length < safeLimit,
