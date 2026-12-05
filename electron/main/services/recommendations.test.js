@@ -469,6 +469,15 @@ describe('recommendation orchestration (dataset -> AniList -> catalog)', () => {
     assert.equal(res.inferredCountry, 'Argentina');
     assert.ok(res.items.length > 0);
     assert.ok(res.blockedByImportCount >= 0);
+    // Contract regression guard: catalog items must keep the fields the modal
+    // uses as React key and metadata (id/publisher/publisherCountry/format).
+    for (const item of res.items) {
+      assert.ok(item.id, 'catalog item needs an id (keyOf fallback)');
+      assert.ok(item.publisher, 'catalog item needs publisher');
+      assert.ok(item.publisherCountry, 'catalog item needs publisherCountry');
+      assert.ok(item.format, 'catalog item needs format');
+      assert.ok(item.demographic, 'catalog item needs demographic');
+    }
     fs.rmSync(missing, { recursive: true, force: true });
   });
 

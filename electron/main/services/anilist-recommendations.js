@@ -316,7 +316,11 @@ export function selectRecommendationItems(candidates, context, safeLimit) {
   for (const candidate of candidates) {
     if (items.length >= safeLimit) break;
     if (!passesRecommendationFilters(candidate, context)) continue;
+    // Spread first so catalog-only fields (id, publisher, publisherCountry,
+    // format, demographic) survive; the explicit keys keep the external-item
+    // contract (dataset/AniList) stable.
     items.push({
+      ...candidate,
       externalId: candidate.externalId,
       title: candidate.title,
       coverUrl: candidate.coverUrl,

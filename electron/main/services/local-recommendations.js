@@ -45,9 +45,15 @@ const REASON_TERMS = 3;
 // kept per resolved directory so tests can point at fixtures without clobbering
 // the production asset.
 const datasetCache = new Map();
+// dir -> timestamp of the last failed load. A short negative cache avoids
+// re-reading 1 MB + hashing + gunzip and re-logging a warning on every
+// `recommendation:get` while a corrupt dataset stays on disk.
+const failedCache = new Map();
+export const NEGATIVE_CACHE_TTL_MS = 30_000;
 
 export function resetLocalDatasetCache() {
   datasetCache.clear();
+  failedCache.clear();
 }
 
 function readJson(filePath) {
@@ -115,6 +121,9 @@ function prepareDataset(dir) {
     if (!item.vector || typeof item.vector !== 'object') {
       throw datasetError('item sin vector sparse');
     }
+    // The ETL already L2-normalises every vector; compute the norm once here
+    // instead of recalculating it for all works on every recommendation call.
+    item.norm = Math.sqrt(normSquared(item.vector));
     const popularity = Number(item.popularity) || 0;
     if (popularity > maxPopularity) maxPopularity = popularity;
     byId.set(id, item);
@@ -143,18 +152,22 @@ function prepareDataset(dir) {
 // corrupt or incompatible, which signals the orchestrator to use its fallbacks.
 export function loadLocalDataset({ datasetDir = DEFAULT_DATASET_DIR, logger } = {}) {
   const dir = path.resolve(datasetDir);
-  if (datasetCache.has(dir)) return datasetCache.get(dir);
-  let dataset = null;
+  const cached = datasetCache.get(dir);
+  if (cached) return cached;
+
+  const failedAt = failedCache.get(dir);
+  if (failedAt != null && Date.now() - failedAt < NEGATIVE_CACHE_TTL_MS) return null;
+
   try {
-    dataset = prepareDataset(dir);
+    const dataset = prepareDataset(dir);
+    datasetCache.set(dir, dataset);
+    failedCache.delete(dir);
+    return dataset;
   } catch (err) {
+    failedCache.set(dir, Date.now());
     logger?.warn?.(`recomendaciones locales: ${err?.message ?? err}`);
-    dataset = null;
+    return null;
   }
-  // Only cache successful loads: a transient missing/corrupt asset can recover
-  // on the next call (e.g. after an update writes the dataset).
-  if (dataset) datasetCache.set(dir, dataset);
-  return dataset;
 }
 
 function entryTitle(entry) {
@@ -272,7 +285,9 @@ export function scoreLocalCandidates(db, entries, dataset) {
 
   const candidates = [];
   for (const item of dataset.items) {
-    const itemNorm = Math.sqrt(normSquared(item.vector));
+    // `norm` is precomputed in prepareDataset; the fallback keeps hand-built
+    // fixtures (and any caller bypassing the loader) working.
+    const itemNorm = item.norm ?? Math.sqrt(normSquared(item.vector));
     if (!itemNorm) continue;
     const similarity = dotProduct(profileVector, item.vector) / (profileNorm * itemNorm);
     if (!(similarity > 0)) continue;

@@ -42,9 +42,9 @@ futuro `disponibilidad-editorial`.
 - [x] `recommendation:get` con `source` (`auto|local|anilist`) y relleno local → AniList → catálogo.
 - [x] Tests de scoring, filtros, dataset inválido y fallback.
 
-## 5. UI, Settings e i18n (fase 2)
+## 5. UI, Settings e i18n (fase 4)
 
-- [ ] Preferencia `recommendations.source` (`auto`/`local`/`anilist`).
+- [x] Preferencia `recommendations.source` (`auto`/`local`/`anilist`) en datos/config (UI pendiente).
 - [ ] Claves i18n ES/EN con paridad y tests.
 - [ ] Tests de renderer para los toggles.
 

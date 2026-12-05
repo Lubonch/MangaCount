@@ -67,6 +67,11 @@ describe('services/local-recommendations: loadLocalDataset', () => {
     assert.equal(first.byId.get(1001).title, 'Alpha');
     assert.equal(first.byTitle.get('gamma').title, 'Gamma');
     assert.equal(first.maxPopularity, 2000);
+    // The L2 norm is precomputed once at load time.
+    for (const item of first.items) {
+      assert.equal(typeof item.norm, 'number');
+    }
+    assert.ok(Math.abs(first.byId.get(1003).norm - 1) < 1e-9);
   });
 
   it('dataset ausente devuelve null sin lanzar y avisa al logger', () => {
@@ -85,6 +90,22 @@ describe('services/local-recommendations: loadLocalDataset', () => {
     const file = path.join(copy, 'dataset.json.gz');
     fs.writeFileSync(file, Buffer.concat([fs.readFileSync(file), Buffer.from([0])]));
     assert.equal(loadLocalDataset({ datasetDir: copy }), null);
+    fs.rmSync(copy, { recursive: true, force: true });
+  });
+
+  it('cachea negativamente un dataset corrupto sin re-leer ni re-loguear', () => {
+    const copy = copyFixture();
+    const file = path.join(copy, 'dataset.json.gz');
+    fs.writeFileSync(file, Buffer.concat([fs.readFileSync(file), Buffer.from([0])]));
+    let warnings = 0;
+    const logger = { warn: () => (warnings += 1) };
+    assert.equal(loadLocalDataset({ datasetDir: copy, logger }), null);
+    assert.equal(loadLocalDataset({ datasetDir: copy, logger }), null);
+    assert.equal(warnings, 1);
+    // Clearing the cache (or waiting for the TTL) makes it retry.
+    resetLocalDatasetCache();
+    assert.equal(loadLocalDataset({ datasetDir: copy, logger }), null);
+    assert.equal(warnings, 2);
     fs.rmSync(copy, { recursive: true, force: true });
   });
 
