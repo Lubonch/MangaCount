@@ -19,9 +19,12 @@ posteriores. La disponibilidad es **informativa y opcional**: nunca bloquea reco
 
 ## 2. Contrato y fuente manual/curada
 
-- [ ] Crear `shared/availability/` con `manual.json` (fuente `manual`) y validación de esquema.
+- [x] Crear `shared/availability/` con `manual.json` (fuente `manual`) y validación de esquema
+      (`shared/availability/validate.js` + `tools/availability/validate_manual.js`).
 - [ ] Implementar el merge determinístico de fuentes y el `manifest.json` con checksum SHA-256.
-- [ ] Tests de contrato (campos obligatorios, `available` booleano, `fetchedAt` ISO-8601) con
+      _(Diferido: esta fase carga `manual.json` directo y valida versión/esquema; el artefacto
+      gzip+manifest llega con el ETL/scraping.)_
+- [x] Tests de contrato (campos obligatorios, `available` booleano, `fetchedAt` ISO-8601) con
       fixtures, sin red.
 
 ## 3. ETL de disponibilidad (Node, offline)
@@ -37,25 +40,28 @@ posteriores. La disponibilidad es **informativa y opcional**: nunca bloquea reco
 
 ## 4. Runtime (fase posterior)
 
-- [ ] `electron/main/services/availability.js`: carga lazy del `.json.gz`, validación de
-      manifest/checksum y `lookup/join` por `externalId`/título normalizado + editorial.
-- [ ] Adjuntar `availability` como campo opcional a los ítems de `recommendation:get` **sin** alterar
+- [x] `electron/main/services/availability.js`: carga lazy de `manual.json`, validación de esquema y
+      `lookup/join` por título normalizado + editorial (`externalId` solo para dedupe/refresco).
+- [x] Adjuntar `availability` como campo opcional a los ítems de `recommendation:get` **sin** alterar
       filtros, feedback ni relleno a `limit`.
-- [ ] Garantizar que dataset ausente/inválido o sin match devuelve la recomendación igual (sin badge).
-- [ ] Tests de join, colisión de fuentes y no bloqueo.
+- [x] Garantizar que archivo ausente/inválido o sin match devuelve la recomendación igual (sin badge).
+- [x] Tests de join, colisión de fuentes y no bloqueo.
 
 ## 5. UI, Settings e i18n (fase posterior)
 
-- [ ] Badge informativo (editorial + `fetchedAt`) en `RecommendationModal`.
+- [x] Badge informativo (editorial + `fetchedAt`) en `RecommendationModal`.
 - [ ] Filtro opcional "solo disponibles" (default desactivado), sin bloquear recomendaciones.
-- [ ] Claves i18n ES/EN con paridad y tests.
-- [ ] Tests de renderer para badge y toggle.
+      _(Diferido: el spec de esta fase no define `onlyAvailable` como requisito; se evaluará más
+      adelante.)_
+- [x] Claves i18n ES/EN con paridad y tests.
+- [x] Tests de renderer para badge (el toggle no aplica en esta fase).
 
 ## 6. Empaquetado y documentación
 
-- [ ] Asegurar que `shared/availability/**` cae bajo `build.files` (`shared/**/*`) y verificarlo en
+- [x] Asegurar que `shared/availability/**` cae bajo `build.files` (`shared/**/*`) y verificarlo en
       `electron/packaging.test.js`.
-- [ ] Actualizar `docs/desktop.md` y README (origen del dato, `fetchedAt`, límites, filtro opcional).
+- [x] Actualizar `docs/desktop.md` y README (origen del dato, `fetchedAt`, límites; el filtro
+      `onlyAvailable` queda documentado como diferido).
 - [ ] Sincronizar `aspec/specs/disponibilidad/spec.md` y archivar el change en
       `aspec/changes/archive/AAAA-MM-DD-disponibilidad-editorial/`.
 - [ ] Correr los gates del AGENTS.md y el smoke del AppImage antes de release.

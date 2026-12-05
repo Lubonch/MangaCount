@@ -70,6 +70,13 @@ describe('packaging: build.files cubre los imports de runtime', () => {
     assert.ok(isPackaged('mangacount.client/dist/index.html'), 'mangacount.client/dist');
   });
 
+  it('el archivo de disponibilidad manual está en build.files', () => {
+    const manual = 'shared/availability/manual.json';
+    assert.ok(isPackaged('shared/availability/validate.js'), 'validador de disponibilidad');
+    assert.ok(isPackaged(manual), 'manual.json dentro del asar');
+    assert.ok(fs.existsSync(path.join(root, manual)), 'manual.json existe en el repo');
+  });
+
   it('los tests no se empaquetan', () => {
     assert.ok(!isPackaged('shared/i18n/i18n.test.js'));
   });

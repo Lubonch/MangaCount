@@ -230,8 +230,11 @@ fixed bundled catalog.
 recommendation is remembered (1–365, default 30) and the **source**: `auto` (local dataset → live AniList
 → fixed catalog), `local` (offline dataset only) or `anilist` (live AniList only).
 
-> Editorial availability (country/language) and the `onlyAvailable` filter are not implemented yet; they
-> are tracked in a separate scraping change.
+> Editorial availability is **informational and optional**: recommended catalog titles can show a badge
+> with the publisher and the data date, loaded from the curated `shared/availability/manual.json`. It
+> never changes ranking, order or the list size, and never blocks a recommendation. The `onlyAvailable`
+> filter and automated scraping remain deferred; scraping requires written permission (see
+> [`docs/disponibilidad-editorial-tos.md`](docs/disponibilidad-editorial-tos.md)).
 
 ## Development
 
