@@ -34,7 +34,8 @@ python3 tools/recommendations/build_dataset.py \
   --raw-dir .cache/anilist-raw \
   --out-dir shared/recommendations/dataset \
   --top-n 5000 \
-  --max-terms 1500
+  --max-terms 1500 \
+  --generated-at 2026-12-04T00:00:00Z   # fija la fecha para un checksum reproducible
 ```
 
 Salida:
@@ -44,8 +45,9 @@ Salida:
   se serializan arrays densos.
 - `manifest.json`: versión, fechas, top-N, tamaño de vocabulario, cantidad de obras, SHA-256 y bytes.
 
-El gzip es determinístico (mtime fijo, claves ordenadas): reejecutar sobre la misma caché produce los
-mismos bytes y el mismo checksum.
+El contenedor gzip es determinístico (mtime fijo, claves ordenadas). El **checksum estable entre
+corridas** exige pasar `--generated-at` explícito (o `anilist_snapshot`): sin él, `generatedAt` usa la
+hora UTC actual y el payload —por lo tanto el hash— cambia entre ejecuciones sobre la misma caché.
 
 ## Representación
 

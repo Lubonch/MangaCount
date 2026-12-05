@@ -254,9 +254,17 @@ async function buildCandidatePool(db, entries, { fetchImpl, timeoutMs, includeAd
   return candidates;
 }
 
-// Cheap half: applies the current filters (dismissed / seen within the TTL /
-// already owned / adult), takes up to `safeLimit` and marks those as seen.
-function selectRecommendations(db, profileId, entries, candidates, { safeLimit, seenTtlDays, includeAdult, now }) {
+// Shared filter layer: one implementation of the closed feedback semantics used
+// by every source (local dataset, live AniList graph and the fixed catalog). It
+// reads the profile's dismissed/seen/owned state and applies the +18 policy.
+// Kept side-effect free (except pruning expired seen rows) so callers can test a
+// merged candidate list before marking anything as seen.
+export function buildRecommendationFilterContext(
+  db,
+  profileId,
+  entries,
+  { seenTtlDays = 30, includeAdult = false, now = new Date() } = {}
+) {
   const sinceIso = new Date(now.getTime() - seenTtlDays * DAY_MS).toISOString();
   // Prune expired seen rows so `RecommendationSeen` cannot grow without bound.
   pruneSeen(db, profileId, sinceIso);
@@ -281,13 +289,33 @@ function selectRecommendations(db, profileId, entries, candidates, { safeLimit, 
     if (refId) ownedRefIds.add(String(refId));
   }
 
+  return { dismissed, seen, ownedRefIds, ownedTitles, includeAdult };
+}
+
+export function passesRecommendationFilters(candidate, context) {
+  if (!candidate) return false;
+  if (candidate.externalId != null && candidate.externalId !== '') {
+    const idStr = String(candidate.externalId);
+    if (
+      context.dismissed.has(idStr) ||
+      context.seen.has(idStr) ||
+      context.ownedRefIds.has(idStr)
+    ) {
+      return false;
+    }
+  }
+  if (context.ownedTitles.has(normalizeTitle(candidate.title))) return false;
+  if (candidate.isAdult === true && !context.includeAdult) return false;
+  return true;
+}
+
+// Takes up to `safeLimit` candidates that pass the filters, preserving the
+// source priority order (dataset -> AniList -> catalog).
+export function selectRecommendationItems(candidates, context, safeLimit) {
   const items = [];
   for (const candidate of candidates) {
     if (items.length >= safeLimit) break;
-    const idStr = candidate.externalId;
-    if (dismissed.has(idStr) || seen.has(idStr) || ownedRefIds.has(idStr)) continue;
-    if (ownedTitles.has(normalizeTitle(candidate.title))) continue;
-    if (candidate.isAdult && !includeAdult) continue;
+    if (!passesRecommendationFilters(candidate, context)) continue;
     items.push({
       externalId: candidate.externalId,
       title: candidate.title,
@@ -298,9 +326,29 @@ function selectRecommendations(db, profileId, entries, candidates, { safeLimit, 
       reason: candidate.reason,
     });
   }
+  return items;
+}
 
+// Persists "already seen" for the delivered items only (items without an
+// external id, i.e. the fixed catalog, cannot be dismissed/seen).
+export function markRecommendationsSeen(db, profileId, items, now = new Date()) {
   const seenAt = now.toISOString();
-  for (const item of items) markSeen(db, profileId, PROVIDER, item.externalId, seenAt);
+  for (const item of items) {
+    if (item.externalId == null || item.externalId === '') continue;
+    markSeen(db, profileId, PROVIDER, item.externalId, seenAt);
+  }
+}
+
+// Cheap half: applies the shared filters, takes up to `safeLimit` and marks
+// those as seen. Kept for the live-AniList path (same response contract).
+function selectRecommendations(db, profileId, entries, candidates, { safeLimit, seenTtlDays, includeAdult, now }) {
+  const context = buildRecommendationFilterContext(db, profileId, entries, {
+    seenTtlDays,
+    includeAdult,
+    now,
+  });
+  const items = selectRecommendationItems(candidates, context, safeLimit);
+  markRecommendationsSeen(db, profileId, items, now);
 
   return {
     provider: 'anilist',
@@ -313,6 +361,25 @@ function selectRecommendations(db, profileId, entries, candidates, { safeLimit, 
     inference: null,
     exhausted: items.length < safeLimit,
   };
+}
+
+// Returns the cached (or freshly built) scored candidate pool without applying
+// the per-call filters or marking anything seen, so the orchestrator can merge
+// it with other sources and run a single filter pass. `null` means there is no
+// usable AniList pool (no resolvable seeds or a total failure).
+export async function getAnilistCandidatePool(
+  db,
+  profileId,
+  { includeAdult = false, fetchImpl = fetch, timeoutMs = 12000, now = new Date() } = {}
+) {
+  const cached = readPool(db, profileId, now);
+  if (cached) return cached;
+
+  const entries = listEntries(db, profileId);
+  const candidates = await buildCandidatePool(db, entries, { fetchImpl, timeoutMs, includeAdult });
+  if (!candidates) return null;
+  writePool(db, profileId, now, candidates);
+  return candidates;
 }
 
 export async function getAnilistRecommendations(

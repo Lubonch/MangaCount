@@ -60,16 +60,6 @@ query ($page: Int, $perPage: Int) {
 }
 """.strip()
 
-DEMOGRAPHIC_TAGS = {
-    "shounen": "Shounen",
-    "shonen": "Shounen",
-    "seinen": "Seinen",
-    "shoujo": "Shoujo",
-    "shojo": "Shoujo",
-    "josei": "Josei",
-    "kids": "Kids",
-}
-
 
 class AniListError(RuntimeError):
     """Raised when AniList returns an unrecoverable response."""

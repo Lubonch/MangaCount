@@ -7,8 +7,11 @@ Output (under ``shared/recommendations/dataset/`` by default):
   SHA-256 of the gzip file so the runtime can reject a corrupt/incompatible
   dataset without crashing.
 
-The gzip output is deterministic (fixed mtime, sorted keys) so regenerating the
-same cache twice produces byte-identical files and a stable checksum.
+The gzip container is deterministic (fixed mtime, sorted keys), but the payload
+includes ``generatedAt``: pass an explicit ``--generated-at`` to get
+byte-identical files and a stable checksum across runs on the same cache.
+Without it, ``generatedAt`` defaults to the current UTC time and the checksum
+changes (the container itself is still deterministic for a fixed payload).
 """
 
 from __future__ import annotations
@@ -184,6 +187,24 @@ def validate_dataset(dataset: Dict[str, Any]) -> List[str]:
         items = []
     if len(vocabulary) != len(idf):
         errors.append("vocabulary and idf must have the same length")
+
+    seen_terms = set()
+    for position, term in enumerate(vocabulary):
+        if not isinstance(term, str) or not term.strip():
+            errors.append(f"vocabulary[{position}] must be a non-empty string")
+            continue
+        if term in seen_terms:
+            errors.append(f"vocabulary contains duplicate term {term!r}")
+        seen_terms.add(term)
+
+    for position, value in enumerate(idf):
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value <= 0
+        ):
+            errors.append(f"idf[{position}] must be a finite positive number")
 
     size = len(vocabulary)
     for position, item in enumerate(items):
