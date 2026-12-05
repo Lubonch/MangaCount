@@ -8,18 +8,27 @@
 // fields are rejected to catch typos (`avaliable`, `editoral`, ...) instead of
 // silently dropping data.
 //
-// Contract produced for every item (see the aspec change
-// `disponibilidad-editorial`): `source`, `editorial`, `title`, `normalizedTitle`,
-// `available` and `fetchedAt` are always present; `externalId`, `price`,
-// `currency`, `url` and `note` are optional. `available` is a boolean only when
-// the source asserts it: an item that is not present means "no data", which is
-// different from "out of stock".
+// Two layers, deliberately:
+//
+// - The **manual source** (`manual.json`) is human-first. `source` defaults to
+//   `manual` and `externalId` may be omitted; the builder fills both with a
+//   stable derived id before emitting the artifact. `normalizedTitle` is derived
+//   from `title` with the recommendation normalizer, so the editor never
+//   hand-maintains a second copy of the key.
+// - The **artifact contract** (`dataset.json.gz`) consumed at runtime is strict:
+//   `source`, `externalId`, `editorial`, `title`, `normalizedTitle`, `available`
+//   and `fetchedAt` are all required (see the aspec change
+//   `disponibilidad-editorial`). `price`, `currency`, `url` and `note` stay
+//   optional. `available` is a boolean only when the source asserts it: an item
+//   that is not present means "no data", which is different from "out of stock".
 
 import { normalizeTitle, normalizePublisher } from '../recommendations/normalize.js';
 
 export const SUPPORTED_AVAILABILITY_VERSION = 1;
 export const DEFAULT_SOURCE = 'manual';
 export const MANUAL_FILENAME = 'manual.json';
+export const DATASET_FILENAME = 'dataset.json.gz';
+export const MANIFEST_FILENAME = 'manifest.json';
 
 const ITEM_FIELDS = new Set([
   'source',
@@ -29,6 +38,20 @@ const ITEM_FIELDS = new Set([
   'available',
   'fetchedAt',
   'updatedAt',
+  'price',
+  'currency',
+  'url',
+  'note',
+]);
+
+const ARTIFACT_ITEM_FIELDS = new Set([
+  'source',
+  'externalId',
+  'editorial',
+  'title',
+  'normalizedTitle',
+  'available',
+  'fetchedAt',
   'price',
   'currency',
   'url',
@@ -74,6 +97,24 @@ function validateUrl(value, at, errors) {
   }
 }
 
+function validateOptionalFields(item, at, errors) {
+  if (item.url != null) {
+    validateUrl(item.url, at, errors);
+  }
+  if (item.note != null && typeof item.note !== 'string') {
+    errors.push(`${at}.note: si está, debe ser texto`);
+  }
+  if (
+    item.price != null &&
+    !(typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0)
+  ) {
+    errors.push(`${at}.price: si está, debe ser un número mayor o igual a 0`);
+  }
+  if (item.currency != null && !(typeof item.currency === 'string' && /^[A-Za-z]{3}$/.test(item.currency))) {
+    errors.push(`${at}.currency: si está, debe ser un código de 3 letras`);
+  }
+}
+
 function validateItem(item, index, errors) {
   const at = `items[${index}]`;
   if (!isPlainObject(item)) {
@@ -113,21 +154,7 @@ function validateItem(item, index, errors) {
   if (item.externalId != null && !isNonEmptyString(item.externalId)) {
     errors.push(`${at}.externalId: si está, debe ser texto no vacío`);
   }
-  if (item.url != null) {
-    validateUrl(item.url, at, errors);
-  }
-  if (item.note != null && typeof item.note !== 'string') {
-    errors.push(`${at}.note: si está, debe ser texto`);
-  }
-  if (
-    item.price != null &&
-    !(typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0)
-  ) {
-    errors.push(`${at}.price: si está, debe ser un número mayor o igual a 0`);
-  }
-  if (item.currency != null && !(typeof item.currency === 'string' && /^[A-Za-z]{3}$/.test(item.currency))) {
-    errors.push(`${at}.currency: si está, debe ser un código de 3 letras`);
-  }
+  validateOptionalFields(item, at, errors);
 }
 
 // Returns every validation error (empty array = valid). Used by tests and by the
@@ -181,6 +208,85 @@ export function normalizeAvailabilityItem(item) {
   if (item.url != null) normalized.url = item.url.trim();
   if (item.note != null) normalized.note = item.note;
   return normalized;
+}
+
+function validateArtifactItem(item, index, errors) {
+  const at = `items[${index}]`;
+  if (!isPlainObject(item)) {
+    errors.push(`${at}: debe ser un objeto`);
+    return;
+  }
+
+  for (const key of Object.keys(item)) {
+    if (!ARTIFACT_ITEM_FIELDS.has(key)) {
+      errors.push(`${at}.${key}: campo desconocido en el artefacto`);
+    }
+  }
+
+  if (!isNonEmptyString(item.source)) {
+    errors.push(`${at}.source: requerido (texto no vacío)`);
+  }
+  if (!isNonEmptyString(item.externalId)) {
+    errors.push(`${at}.externalId: requerido (texto no vacío)`);
+  }
+  if (!isNonEmptyString(item.editorial)) {
+    errors.push(`${at}.editorial: requerido (texto no vacío)`);
+  }
+  if (!isNonEmptyString(item.title)) {
+    errors.push(`${at}.title: requerido (texto no vacío)`);
+  }
+  if (typeof item.normalizedTitle !== 'string') {
+    errors.push(`${at}.normalizedTitle: requerido (texto)`);
+  } else if (item.normalizedTitle !== normalizeTitle(item.title)) {
+    errors.push(`${at}.normalizedTitle: no coincide con normalizeTitle(title)`);
+  }
+  if (typeof item.available !== 'boolean') {
+    errors.push(`${at}.available: requerido (true o false)`);
+  }
+  if (!isIsoTimestamp(item.fetchedAt)) {
+    errors.push(`${at}.fetchedAt: requerido (fecha ISO-8601 con hora y zona)`);
+  }
+  validateOptionalFields(item, at, errors);
+}
+
+// The runtime consumes the generated artifact, so it is validated against the
+// full contract (including `source`, `externalId` and `normalizedTitle`).
+export function collectArtifactErrors(doc) {
+  const errors = [];
+  if (!isPlainObject(doc)) {
+    return ['dataset: debe ser un objeto con version e items'];
+  }
+  if (doc.version !== SUPPORTED_AVAILABILITY_VERSION) {
+    errors.push(
+      `version: se esperaba ${SUPPORTED_AVAILABILITY_VERSION} y llegó ${JSON.stringify(doc.version)}`
+    );
+  }
+  if (doc.generatedAt != null && !isIsoTimestamp(doc.generatedAt)) {
+    errors.push('generatedAt: si está, debe ser una fecha ISO-8601');
+  }
+  if (
+    doc.sources != null &&
+    (!Array.isArray(doc.sources) || doc.sources.some((source) => !isNonEmptyString(source)))
+  ) {
+    errors.push('sources: si está, debe ser una lista de textos no vacíos');
+  }
+  if (!Array.isArray(doc.items)) {
+    errors.push('items: debe ser una lista');
+    return errors;
+  }
+  doc.items.forEach((item, index) => validateArtifactItem(item, index, errors));
+  return errors;
+}
+
+export function normalizeArtifactDocument(doc) {
+  const errors = collectArtifactErrors(doc);
+  if (errors.length > 0) throw new AvailabilityValidationError(errors);
+  return {
+    version: doc.version,
+    generatedAt: doc.generatedAt ?? null,
+    sources: Array.isArray(doc.sources) ? doc.sources.slice() : [],
+    items: doc.items.map((item) => ({ ...item })),
+  };
 }
 
 // Join key for the runtime: normalized title + normalized editorial. The

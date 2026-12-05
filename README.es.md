@@ -231,10 +231,11 @@ recuerda una recomendación ya vista (1–365, default 30) y la **fuente**: `aut
 vivo → catálogo fijo), `local` (solo dataset offline) o `anilist` (solo AniList en vivo).
 
 > La disponibilidad editorial es **informativa y opcional**: las recomendaciones del catálogo pueden
-> mostrar un badge con la editorial y la fecha del dato, cargado desde el archivo curado
-> `shared/availability/manual.json`. Nunca cambia el orden, el puntaje ni el tamaño de la lista, ni
-> bloquea una recomendación. El filtro `onlyAvailable` y el scraping automatizado quedan diferidos; el
-> scraping requiere permiso escrito (ver
+> mostrar un badge con la editorial y la fecha del dato, leído del artefacto curado
+> `shared/availability/dataset.json.gz` (generado desde `manual.json` con
+> `npm run build:availability`). Nunca cambia el orden, el puntaje ni el tamaño de la lista, ni bloquea
+> una recomendación. El filtro `onlyAvailable` y el scraping automatizado quedan diferidos; el scraping
+> requiere permiso escrito (ver
 > [`docs/disponibilidad-editorial-tos.md`](docs/disponibilidad-editorial-tos.md)).
 
 ## Desarrollo

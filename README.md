@@ -231,10 +231,11 @@ recommendation is remembered (1–365, default 30) and the **source**: `auto` (l
 → fixed catalog), `local` (offline dataset only) or `anilist` (live AniList only).
 
 > Editorial availability is **informational and optional**: recommended catalog titles can show a badge
-> with the publisher and the data date, loaded from the curated `shared/availability/manual.json`. It
-> never changes ranking, order or the list size, and never blocks a recommendation. The `onlyAvailable`
-> filter and automated scraping remain deferred; scraping requires written permission (see
-> [`docs/disponibilidad-editorial-tos.md`](docs/disponibilidad-editorial-tos.md)).
+> with the publisher and the data date, read from the curated artifact
+> `shared/availability/dataset.json.gz` (generated from `manual.json` with
+> `npm run build:availability`). It never changes ranking, order or the list size, and never blocks a
+> recommendation. The `onlyAvailable` filter and automated scraping remain deferred; scraping requires
+> written permission (see [`docs/disponibilidad-editorial-tos.md`](docs/disponibilidad-editorial-tos.md)).
 
 ## Development
 

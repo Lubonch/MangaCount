@@ -1,31 +1,41 @@
 # Disponibilidad editorial (carga manual/curada)
 
 Datos **informativos y opcionales** de disponibilidad editorial para las recomendaciones. Esta fase es
-**manual/curada**: no hay scraping, ni red, ni dependencias nuevas. La app solo lee un archivo local
-versionado; una editorial sin permiso escrito se carga a mano.
+**manual/curada**: no hay scraping, ni red, ni dependencias nuevas. Se edita a mano una fuente y se
+genera un artefacto local inmutable que la app consume.
 
-> Puede consultarse con fines de programación. El análisis legal/ToS vive en
+> El análisis legal/ToS vive en
 > [`docs/disponibilidad-editorial-tos.md`](../../docs/disponibilidad-editorial-tos.md).
 
 ## Archivos
 
-- `manual.json`: fuente de verdad editable (este archivo). Arranca **vacío** a propósito.
-- `validate.js`: contrato compartido (validación + normalización + clave de join). Lo usan el runtime
-  y el validador de línea de comandos.
+- `manual.json`: **fuente editable**. Arranca vacío a propósito.
+- `validate.js`: contrato compartido (validación manual + validación estricta del artefacto + clave de
+  join).
+- `dataset.json.gz`: **artefacto** normalizado que consume el runtime.
+- `manifest.json`: versión, `generatedAt`, fuentes, `count`, `bytes` y `sha256` del `.gz`.
 
-## Cómo editar
+`dataset.json.gz` y `manifest.json` se **generan** con
+[`tools/availability/build_availability.js`](../../tools/availability/build_availability.js) y se
+commitean junto con `manual.json`. La app **no** lee `manual.json` en runtime.
 
-1. Agregá un objeto dentro de `items` por cada obra/edición. **No inventes stock**: cargá un dato solo
-   si lo confirmaste con la editorial/comiquería y anotá la fecha.
-2. Guardá `manual.json` y validá:
+## Cómo cargar o editar
+
+1. Agregá un objeto dentro de `items` de `manual.json` por cada obra/edición. **No inventes stock**:
+   cargá un dato solo si lo confirmaste con la editorial/comiquería y anotá la fecha.
+2. Validá y regenerá el artefacto con una fecha fija (reproducible):
 
    ```bash
    node tools/availability/validate_manual.js
+   node tools/availability/build_availability.js --generated-at 2026-12-05T00:00:00Z
    ```
 
-3. Reiniciá la app (el archivo se lee de forma lazy y se cachea por proceso).
+   O `npm run build:availability -- --generated-at 2026-12-05T00:00:00Z`.
+3. Commiteá `manual.json` **y** los dos archivos generados.
+4. Reiniciá la app: el artefacto se lee de forma lazy y se cachea por proceso (ver
+   [Inmutabilidad](#inmutabilidad-y-caché)).
 
-### Esquema del documento
+### Esquema del documento fuente
 
 ```json
 {
@@ -35,12 +45,11 @@ versionado; una editorial sin permiso escrito se carga a mano.
 }
 ```
 
-- `version`: entero; hoy debe ser `1`. Una versión distinta se rechaza entera (la app sigue sin
-  disponibilidad, no rompe).
+- `version`: entero; hoy debe ser `1`.
 - `updatedAt`: opcional, ISO-8601.
 - `items`: lista; puede estar vacía.
 
-### Esquema de un ítem
+### Esquema de un ítem fuente
 
 ```json
 {
@@ -57,7 +66,7 @@ versionado; una editorial sin permiso escrito se carga a mano.
 }
 ```
 
-Obligatorios:
+Obligatorios en la fuente:
 
 - `editorial`: editorial tal como se muestra (ej. `Ivrea`, `Panini`, `Ovni Press`).
 - `title`: título de la obra/edición.
@@ -65,28 +74,43 @@ Obligatorios:
   ausencia significa **"sin dato"**, no "agotado".
 - `fetchedAt`: fecha ISO-8601 con hora y zona (o `updatedAt` como alias).
 
-Opcionales:
+Opcionales en la fuente (el build los completa):
 
-- `source`: por defecto `manual`. Reservado para futuras fuentes scrapeadas.
-- `externalId`: id estable de la ficha en el origen. Sirve para **deduplicar y refrescar**; **no** se
-  usa para cruzar con AniList.
+- `source`: por defecto `manual`.
+- `externalId`: id estable de la ficha en el origen; si falta, el build deriva
+  `manual:<título normalizado>|<editorial normalizada>`. Sirve para **deduplicar y refrescar**; **no**
+  se usa para cruzar con AniList.
 - `url`, `note`: contexto para quien edita. La UI muestra la editorial y la fecha.
 - `price`, `currency`: precio y moneda de 3 letras (`ARS`, `USD`, …).
 
 `normalizedTitle` **no se escribe**: se deriva de `title` con
-[`shared/recommendations/normalize.js`](../recommendations/normalize.js), el mismo normalizador que usa
-el motor de recomendaciones.
+[`shared/recommendations/normalize.js`](../recommendations/normalize.js).
+
+### Contrato del artefacto (estricto)
+
+El `.gz` cumple el contrato del spec: **`source` y `externalId` son obligatorios** (el build los
+completa si la fuente los omite), junto con `editorial`, `title`, `normalizedTitle`, `available` y
+`fetchedAt`. `price`, `currency`, `url` y `note` siguen siendo opcionales. El runtime rechaza un
+artefacto que no cumpla el contrato, cuyo `sha256`/`bytes`/`count` no coincida con el manifest, o cuya
+versión no sea la soportada.
+
+## Inmutabilidad y caché
+
+El artefacto es **inmutable** para el runtime: no se reescribe ni se relee en caliente. `loadAvailability`
+cachea una copia validada por directorio y aplica un **negative-cache de 30 s** para artefactos
+corruptos (evita re-leer/re-loguear en cada recomendación). Por eso, **después de regenerar** hay que
+**reiniciar la app** (o usar otro directorio en tests) para tomar el archivo nuevo.
 
 ## Cómo se cruza con las recomendaciones
 
-- Clave de join: **título normalizado + editorial normalizada**. Las mayúsculas, acentos y ruido de
-  edición (`Vol.`, `Kanzenban`, …) no afectan el match.
+- Clave de join: **título normalizado + editorial normalizada**. Mayúsculas, acentos y ruido de edición
+  (`Vol.`, `Kanzenban`, …) no afectan el match.
 - Las recomendaciones sin editorial conocida (p. ej. candidatas de AniList que no traen `publisher`) no
   muestran badge: no se adivina la editorial por título.
 - Si hay filas duplicadas para la misma clave (o el mismo `externalId`), gana la de `fetchedAt` más
   reciente.
-- La disponibilidad **nunca** cambia el score, el orden, el límite ni bloquea una recomendación. Si
-  `manual.json` falta, es inválido o no hay match, la recomendación se devuelve igual, sin badge.
+- La disponibilidad **nunca** cambia el score, el orden, el límite ni bloquea una recomendación. Si falta
+  el artefacto, es inválido o no hay match, la recomendación se devuelve igual, sin badge.
 
 ## Scraping (pendiente de permiso)
 

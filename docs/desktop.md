@@ -187,28 +187,36 @@ Cada recomendación puede mostrar un badge de disponibilidad con la editorial y 
 dato, la tarjeta se muestra igual, sin badge. Un ítem ausente significa **"sin dato"**, no "agotado":
 `available` solo es `true`/`false` cuando la fuente lo afirma.
 
-La fuente de esta fase es **manual/curada** —sin scraping ni red— y vive en
-[`shared/availability/manual.json`](../shared/availability/manual.json), incluido en el bundle bajo
-`shared/**`. El runtime lo carga de forma lazy y validada, lo indexa por **título normalizado +
-editorial** (usando `shared/recommendations/normalize.js`) y adjunta `availability` a los ítems que
-matchean. Las candidatas de AniList/dataset que no traen `publisher` no muestran badge (no se adivina la
-editorial).
+La fuente de esta fase es **manual/curada** —sin scraping ni red—: se edita
+[`shared/availability/manual.json`](../shared/availability/manual.json) y se genera un **artefacto
+inmutable** (`shared/availability/dataset.json.gz` + `manifest.json`, con `sha256`). El runtime consume
+el artefacto (no `manual.json`) de forma lazy y validada, verifica versión/checksum, lo indexa por
+**título normalizado + editorial** (usando `shared/recommendations/normalize.js`) y adjunta
+`availability` a los ítems que matchean. Las candidatas de AniList/dataset que no traen `publisher` no
+muestran badge (no se adivina la editorial).
 
 ### Cómo cargar o editar disponibilidad
 
 1. Editá `shared/availability/manual.json` (esquema y ejemplos en
    [`shared/availability/README.md`](../shared/availability/README.md)). No inventes stock: cargá un
-   dato solo si lo confirmaste, con su `fetchedAt`.
-2. Validá antes de commitear:
+   dato solo si lo confirmaste, con su `fetchedAt`. `source`/`externalId` son opcionales en la fuente:
+   el build los completa.
+2. Validá y regenerá el artefacto con una fecha fija (reproducible):
 
    ```bash
    node tools/availability/validate_manual.js
+   node tools/availability/build_availability.js --generated-at 2026-12-05T00:00:00Z
    ```
 
-3. Reiniciá la app. El archivo se relee al arrancar el proceso (y se cachea por proceso).
+   O `npm run build:availability -- --generated-at 2026-12-05T00:00:00Z`.
+3. Commiteá `manual.json` **y** `dataset.json.gz` + `manifest.json`, y reiniciá la app.
 
-El archivo de producción arranca **vacío** (`items: []`): la app funciona igual, sin badges. Los tests
-usan un fixture demo en `electron/main/services/__fixtures__/availability/`, que no se empaqueta.
+El artefacto es **inmutable** y el runtime lo cachea por proceso (incluido un **negative-cache de 30 s**
+para artefactos corruptos). Por eso, tras regenerarlo hay que **reiniciar la app** para tomar el archivo
+nuevo. Si falta, es inválido o no hay match, las recomendaciones se devuelven igual, sin badge.
+
+El artefacto de producción arranca **vacío** (`items: []`): la app funciona igual, sin badges. Los
+tests usan un fixture demo en `electron/main/services/__fixtures__/availability/`, que no se empaqueta.
 
 ### Scraping (pendiente de permiso)
 

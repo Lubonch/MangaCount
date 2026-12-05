@@ -1,30 +1,43 @@
 // Editorial availability for recommendations (manual/curated source).
 //
-// `shared/availability/manual.json` is an immutable, versioned asset edited
-// offline. It is loaded lazily (one validated copy per resolved directory),
-// indexed by normalized title + editorial, and attached to recommendation items
-// as an *informative* field. A missing, corrupt or incompatible file degrades to
-// `null`: recommendations are returned exactly as before, without a badge.
+// The runtime consumes the immutable artifact generated offline by
+// `tools/availability/build_availability.js`:
+//
+//   shared/availability/dataset.json.gz + manifest.json
+//
+// The artifact is read lazily (one validated copy per resolved directory),
+// checked against the manifest SHA-256/version, indexed by normalized title +
+// editorial, and attached to recommendation items as an *informative* field. A
+// missing, corrupt or incompatible artifact degrades to `null`: recommendations
+// are returned exactly as before, without a badge.
+//
+// The artifact is immutable and cached per process (including a 30 s negative
+// cache for bad files). After regenerating it, restart the app (or use a new
+// directory in tests) to pick up the new file.
 //
 // Nothing here performs network I/O and nothing changes score, order, filters or
 // the `limit` fill. Scraping is a future phase gated on written permission.
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import {
-  MANUAL_FILENAME,
+  DATASET_FILENAME,
+  MANIFEST_FILENAME,
+  SUPPORTED_AVAILABILITY_VERSION,
   availabilityKey,
-  normalizeAvailabilityDocument,
+  normalizeArtifactDocument,
 } from '../../../shared/availability/validate.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const DEFAULT_AVAILABILITY_DIR = path.resolve(__dirname, '../../../shared/availability');
-export { MANUAL_FILENAME };
+export { DATASET_FILENAME, MANIFEST_FILENAME };
 
 // A short negative cache avoids re-reading + re-validating and re-logging a bad
-// file on every recommendation call while it stays on disk.
+// artifact on every recommendation call while it stays on disk.
 export const NEGATIVE_CACHE_TTL_MS = 30_000;
 
 const indexCache = new Map();
@@ -33,6 +46,10 @@ const failedCache = new Map();
 export function resetAvailabilityCache() {
   indexCache.clear();
   failedCache.clear();
+}
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
 function fetchedAtMs(item) {
@@ -61,17 +78,55 @@ function dedupeByExternalId(items) {
 }
 
 function buildIndex(dir) {
-  const file = path.join(dir, MANUAL_FILENAME);
-  if (!fs.existsSync(file)) throw new Error(`falta ${MANUAL_FILENAME}`);
+  const datasetPath = path.join(dir, DATASET_FILENAME);
+  const manifestPath = path.join(dir, MANIFEST_FILENAME);
+  if (!fs.existsSync(datasetPath) || !fs.existsSync(manifestPath)) {
+    throw new Error(`faltan ${DATASET_FILENAME} o ${MANIFEST_FILENAME}`);
+  }
+
+  let manifest;
+  try {
+    manifest = readJson(manifestPath);
+  } catch {
+    throw new Error(`${MANIFEST_FILENAME} no es JSON válido`);
+  }
+  if (manifest == null || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    throw new Error(`${MANIFEST_FILENAME} no es un objeto`);
+  }
+  const manifestVersion = manifest.schemaVersion ?? manifest.version;
+  if (manifestVersion !== SUPPORTED_AVAILABILITY_VERSION) {
+    throw new Error(`versión de manifest no soportada: ${manifestVersion}`);
+  }
+  if (typeof manifest.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(manifest.sha256)) {
+    throw new Error(`${MANIFEST_FILENAME} no tiene un sha256 válido`);
+  }
+
+  const datasetBytes = fs.readFileSync(datasetPath);
+  const actualSha = crypto.createHash('sha256').update(datasetBytes).digest('hex');
+  if (manifest.sha256.toLowerCase() !== actualSha) {
+    throw new Error('checksum no coincide');
+  }
+  if (Number.isInteger(manifest.bytes) && manifest.bytes !== datasetBytes.length) {
+    throw new Error('manifest bytes no coincide con el dataset');
+  }
 
   let raw;
   try {
-    raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    raw = JSON.parse(zlib.gunzipSync(datasetBytes).toString('utf8'));
   } catch {
-    throw new Error(`${MANUAL_FILENAME} no es JSON válido`);
+    throw new Error('el dataset no descomprime a JSON');
   }
 
-  const doc = normalizeAvailabilityDocument(raw);
+  let doc;
+  try {
+    doc = normalizeArtifactDocument(raw);
+  } catch (err) {
+    throw new Error(err?.message ?? err);
+  }
+  if (Number.isInteger(manifest.count) && manifest.count !== doc.items.length) {
+    throw new Error('manifest count no coincide con items');
+  }
+
   const items = dedupeByExternalId(doc.items);
   const byKey = new Map();
   for (const item of items) {
@@ -81,10 +136,17 @@ function buildIndex(dir) {
     if (!current || isNewerOrEqual(item, current)) byKey.set(key, item);
   }
 
-  return { dir, version: doc.version, updatedAt: doc.updatedAt, items, byKey };
+  return {
+    dir,
+    version: doc.version,
+    generatedAt: doc.generatedAt,
+    sources: doc.sources,
+    items,
+    byKey,
+  };
 }
 
-// Lazy, cached load. Returns `null` (never throws) when the file is absent,
+// Lazy, cached load. Returns `null` (never throws) when the artifact is absent,
 // corrupt or incompatible, so the caller keeps the recommendation untouched.
 export function loadAvailability({ availabilityDir = DEFAULT_AVAILABILITY_DIR, logger } = {}) {
   const dir = path.resolve(availabilityDir);
