@@ -35,11 +35,12 @@ posteriores. La disponibilidad es **informativa y opcional**: nunca bloquea reco
       identificable.
 - [x] `tools/availability/build_availability.js`: gzip determinístico + `manifest.json` con
       `sha256`/`bytes`/`count`.
-- [ ] `unmatched-report.json`: cruce de títulos sin match contra el catálogo (se suma con el ETL de
-      scraping).
+- [x] `unmatched-report.json`: cruce de títulos sin match contra el dataset de recomendaciones +
+      catálogo, con motivos (`no-title`, `publisher-mismatch`, `publisher-unknown`), conteo y
+      `generatedAt`. Se emite con el builder y no se empaqueta.
 - [x] `tools/availability/README.md` con uso y política de robots/ToS.
-- [x] Tests determinísticos (mismo input + `--generated-at` → mismo SHA-256) y de manifest. El reporte
-      de no-matcheados queda para el cruce con el catálogo.
+- [x] Tests determinísticos (mismo input + `--generated-at` → mismo SHA-256) y de manifest. Tests del
+      reporte de no-matcheados: match omitido, no-match con motivo, universo vacío y dedupe.
 
 ## 4. Runtime (fase posterior)
 

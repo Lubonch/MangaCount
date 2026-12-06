@@ -23,18 +23,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { buildAvailabilityIndex, lookupAvailability } from '../../../shared/availability/join.js';
 import {
   DATASET_FILENAME,
   MANIFEST_FILENAME,
   SUPPORTED_AVAILABILITY_VERSION,
-  availabilityKey,
   normalizeArtifactDocument,
 } from '../../../shared/availability/validate.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const DEFAULT_AVAILABILITY_DIR = path.resolve(__dirname, '../../../shared/availability');
-export { DATASET_FILENAME, MANIFEST_FILENAME };
+export { DATASET_FILENAME, MANIFEST_FILENAME, lookupAvailability };
 
 // A short negative cache avoids re-reading + re-validating and re-logging a bad
 // artifact on every recommendation call while it stays on disk.
@@ -50,31 +50,6 @@ export function resetAvailabilityCache() {
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-}
-
-function fetchedAtMs(item) {
-  const value = Date.parse(item.fetchedAt);
-  return Number.isNaN(value) ? 0 : value;
-}
-
-// The most recent assertion wins, both for a repeated externalId (refresh) and,
-// later, for two rows that collapse to the same join key.
-function isNewerOrEqual(candidate, current) {
-  return fetchedAtMs(candidate) >= fetchedAtMs(current);
-}
-
-function dedupeByExternalId(items) {
-  const byExternal = new Map();
-  const withoutExternal = [];
-  for (const item of items) {
-    if (!item.externalId) {
-      withoutExternal.push(item);
-      continue;
-    }
-    const current = byExternal.get(item.externalId);
-    if (!current || isNewerOrEqual(item, current)) byExternal.set(item.externalId, item);
-  }
-  return [...byExternal.values(), ...withoutExternal];
 }
 
 function buildIndex(dir) {
@@ -127,22 +102,15 @@ function buildIndex(dir) {
     throw new Error('manifest count no coincide con items');
   }
 
-  const items = dedupeByExternalId(doc.items);
-  const byKey = new Map();
-  for (const item of items) {
-    const key = availabilityKey(item.title, item.editorial);
-    if (!key) continue;
-    const current = byKey.get(key);
-    if (!current || isNewerOrEqual(item, current)) byKey.set(key, item);
-  }
+  const index = buildAvailabilityIndex(doc.items);
 
   return {
     dir,
     version: doc.version,
     generatedAt: doc.generatedAt,
     sources: doc.sources,
-    items,
-    byKey,
+    items: index.dedupedItems,
+    byKey: index.byKey,
   };
 }
 
@@ -166,17 +134,6 @@ export function loadAvailability({ availabilityDir = DEFAULT_AVAILABILITY_DIR, l
     logger?.warn?.(`disponibilidad editorial: ${err?.message ?? err}`);
     return null;
   }
-}
-
-// A recommendation item carries `publisher` when it comes from the fixed catalog;
-// AniList/dataset items usually do not, so they stay "no data" instead of being
-// guessed by title alone.
-export function lookupAvailability(item, index) {
-  if (!index || !item) return null;
-  const editorial = item.publisher ?? item.editorial;
-  const key = availabilityKey(item.title, editorial);
-  if (!key) return null;
-  return index.byKey.get(key) ?? null;
 }
 
 // Minimal informative payload: only contract fields, no internal join data.

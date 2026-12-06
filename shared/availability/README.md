@@ -14,8 +14,11 @@ genera un artefacto local inmutable que la app consume.
   join).
 - `dataset.json.gz`: **artefacto** normalizado que consume el runtime.
 - `manifest.json`: versión, `generatedAt`, fuentes, `count`, `bytes` y `sha256` del `.gz`.
+- `unmatched-report.json`: **reporte de curación** con las filas que no matchean el universo de
+  recomendaciones. No se empaqueta.
+- `join.js`: helpers de dedupe/join compartidos por el runtime y el builder.
 
-`dataset.json.gz` y `manifest.json` se **generan** con
+`dataset.json.gz`, `manifest.json` y `unmatched-report.json` se **generan** con
 [`tools/availability/build_availability.js`](../../tools/availability/build_availability.js) y se
 commitean junto con `manual.json`. La app **no** lee `manual.json` en runtime.
 
@@ -31,7 +34,7 @@ commitean junto con `manual.json`. La app **no** lee `manual.json` en runtime.
    ```
 
    O `npm run build:availability -- --generated-at 2026-12-05T00:00:00Z`.
-3. Commiteá `manual.json` **y** los dos archivos generados.
+3. Commiteá `manual.json` **y** los tres archivos generados.
 4. Reiniciá la app: el artefacto se lee de forma lazy y se cachea por proceso (ver
    [Inmutabilidad](#inmutabilidad-y-caché)).
 
@@ -111,6 +114,22 @@ corruptos (evita re-leer/re-loguear en cada recomendación). Por eso, **después
   reciente.
 - La disponibilidad **nunca** cambia el score, el orden, el límite ni bloquea una recomendación. Si falta
   el artefacto, es inválido o no hay match, la recomendación se devuelve igual, sin badge.
+
+## Reporte de no-matcheados
+
+`unmatched-report.json` lista las filas curadas que **no** cruzan contra el universo de recomendaciones,
+para distinguir "sin dato" de "no disponible". Usa la misma lógica de join que el runtime (dedupe por
+`externalId` y por título normalizado + editorial) y cruza contra el dataset de AniList (títulos, sin
+editorial) y el catálogo fijo (títulos con editorial).
+
+- `publisher-mismatch`: el título está en el catálogo con otra editorial.
+- `publisher-unknown`: el título está en el dataset pero sin editorial conocida; el runtime no puede
+  confirmar el join.
+- `no-title`: el título no aparece en ninguno de los dos universos.
+
+Incluye la entrada curada, el motivo, `generatedAt`, el conteo y los conteos del universo. Es
+determinístico con el mismo `--generated-at`; si no hay no-matcheados queda vacío (`count: 0`). **No se
+empaqueta** en la app.
 
 ## Scraping (pendiente de permiso)
 

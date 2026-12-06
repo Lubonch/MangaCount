@@ -66,6 +66,7 @@
       "!electron/**/__fixtures__/**",
       "shared/**/*",
       "!shared/**/*.test.js",
+      "!shared/availability/unmatched-report.json",
       "mangacount.client/dist/**/*",
       "package.json"
     ],
