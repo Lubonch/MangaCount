@@ -85,7 +85,9 @@ tools/availability/                      # solo dev/CI, NO se empaqueta
 shared/availability/
 ├── dataset.json.gz                       # ítems normalizados (contrato común)
 ├── manifest.json                         # versión, generatedAt, editoriales, count, sha256
-└── manual.json                           # carga manual/curada (fuente "manual")
+├── unmatched-report.json                 # no-matcheados (curación; NO se empaqueta)
+├── manual.json                           # carga manual/curada (fuente "manual")
+└── join.js                               # dedupe/join compartido builder + runtime
 
 electron/main/services/
 └── availability.js                       # carga lazy + validación + lookup/join (fase runtime)

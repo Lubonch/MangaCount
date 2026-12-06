@@ -24,8 +24,12 @@ import {
   resetAvailabilityCache,
 } from './availability.js';
 import {
+  UNMATCHED_REPORT_FILENAME,
   buildAvailability,
+  buildUnmatchedReport,
+  classifyAvailabilityItem,
   gzipDeterministic,
+  loadRecommendationUniverse,
   main,
   parseArgs,
   serializeDataset,
@@ -53,10 +57,26 @@ function writeSource(doc) {
   return path.join(dir, 'manual.json');
 }
 
-function buildTo(doc, { generatedAt = GENERATED_AT, outDir = tempDir() } = {}) {
+function buildTo(
+  doc,
+  { generatedAt = GENERATED_AT, outDir = tempDir(), datasetPath, catalogPath, reportPath } = {}
+) {
   const inputPath = typeof doc === 'string' ? doc : writeSource(doc);
-  buildAvailability({ inputPath, outDir, generatedAt });
+  buildAvailability({ inputPath, outDir, generatedAt, datasetPath, catalogPath, reportPath });
   return outDir;
+}
+
+function writeUniverse({ dataset = [], catalog = [] } = {}) {
+  const dir = tempDir();
+  const datasetPath = path.join(dir, 'dataset.json');
+  const catalogPath = path.join(dir, 'catalog.json');
+  fs.writeFileSync(datasetPath, JSON.stringify({ items: dataset }));
+  fs.writeFileSync(catalogPath, JSON.stringify(catalog));
+  return { datasetPath, catalogPath };
+}
+
+function readReport(dir) {
+  return JSON.parse(fs.readFileSync(path.join(dir, UNMATCHED_REPORT_FILENAME), 'utf8'));
 }
 
 function demoDoc() {
@@ -191,6 +211,9 @@ describe('tools/availability: builder', () => {
     assert.deepEqual(parseArgs(['--generated-at', GENERATED_AT]), { generatedAt: GENERATED_AT });
     assert.ok(parseArgs(['--input', 'x.json']).inputPath.endsWith('x.json'));
     assert.ok(parseArgs(['--out-dir', 'out']).outDir.endsWith('out'));
+    assert.ok(parseArgs(['--dataset', 'd.json']).datasetPath.endsWith('d.json'));
+    assert.ok(parseArgs(['--catalog', 'c.json']).catalogPath.endsWith('c.json'));
+    assert.ok(parseArgs(['--report-path', 'r.json']).reportPath.endsWith('r.json'));
     assert.deepEqual(parseArgs(['--help']), { help: true });
     assert.throws(() => parseArgs(['--bogus']), /argumento desconocido/);
   });
@@ -206,11 +229,243 @@ describe('tools/availability: builder', () => {
       main(['--input', inputPath, '--out-dir', outDir, '--generated-at', GENERATED_AT]);
       assert.ok(fs.existsSync(path.join(outDir, DATASET_FILENAME)));
       assert.ok(fs.existsSync(path.join(outDir, MANIFEST_FILENAME)));
+      assert.ok(fs.existsSync(path.join(outDir, UNMATCHED_REPORT_FILENAME)));
       assert.ok(lines.some((line) => line.startsWith('Uso:')));
       assert.ok(lines.some((line) => line.includes('OK: 1 ítem(s)')));
+      assert.ok(lines.some((line) => line.includes('sin match')));
     } finally {
       console.log = original;
     }
+  });
+});
+
+describe('tools/availability: reporte de no-matcheados', () => {
+  const universeFixture = () =>
+    writeUniverse({
+      dataset: [
+        { id: 1, title: 'Monster', titles: ['Monster'] },
+        { id: 2, title: 'Chainsaw Man', titles: ['Chainsaw Man', 'CSM'] },
+      ],
+      catalog: [
+        { title: 'Monster', publisher: 'Ivrea' },
+        { title: 'Monster Tribute', publisher: 'Ivrea' },
+        { title: 'Pluto', publisher: 'Panini' },
+      ],
+    });
+
+  it('clasifica match, publisher-mismatch, publisher-unknown y no-title', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const universe = loadRecommendationUniverse({ datasetPath, catalogPath });
+    assert.equal(universe.datasetCount, 2);
+    assert.equal(universe.catalogCount, 3);
+    assert.equal(classifyAvailabilityItem({ title: 'Monster', editorial: 'Ivrea' }, universe), null);
+    assert.deepEqual(classifyAvailabilityItem({ title: 'Monster', editorial: 'Panini' }, universe), {
+      reason: 'publisher-mismatch',
+      knownPublishers: ['Ivrea'],
+    });
+    assert.deepEqual(
+      classifyAvailabilityItem({ title: 'Chainsaw Man', editorial: 'Ivrea' }, universe),
+      { reason: 'publisher-unknown' }
+    );
+    assert.deepEqual(classifyAvailabilityItem({ title: 'CSM', editorial: 'Ivrea' }, universe), {
+      reason: 'publisher-unknown',
+    });
+    assert.deepEqual(classifyAvailabilityItem({ title: 'Zeta', editorial: 'Ivrea' }, universe), {
+      reason: 'no-title',
+    });
+  });
+
+  it('emite el reporte con las entradas sin match y omite las que matchean', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const doc = validDoc([
+      validItem({ title: 'Monster', editorial: 'Ivrea' }),
+      validItem({ title: 'Pluto', editorial: 'Panini' }),
+      validItem({ title: 'Monster', editorial: 'Panini', externalId: 'monster-panini' }),
+      validItem({ title: 'Chainsaw Man', editorial: 'Ivrea' }),
+      validItem({ title: 'Zeta', editorial: 'Ivrea', url: 'https://example.com/zeta' }),
+    ]);
+    const outDir = buildTo(doc, { datasetPath, catalogPath });
+    const report = readReport(outDir);
+
+    assert.equal(report.version, 1);
+    assert.equal(report.generatedAt, GENERATED_AT);
+    assert.equal(report.count, 3);
+    assert.deepEqual(report.universe, {
+      dataset: { path: 'dataset.json', count: 2 },
+      catalog: { path: 'catalog.json', count: 3 },
+    });
+    assert.deepEqual(
+      report.items.map((item) => [item.title, item.editorial, item.reason]),
+      [
+        ['Chainsaw Man', 'Ivrea', 'publisher-unknown'],
+        ['Monster', 'Panini', 'publisher-mismatch'],
+        ['Zeta', 'Ivrea', 'no-title'],
+      ]
+    );
+    const mismatch = report.items.find((item) => item.reason === 'publisher-mismatch');
+    assert.deepEqual(mismatch.knownPublishers, ['Ivrea']);
+    const noTitle = report.items.find((item) => item.reason === 'no-title');
+    assert.equal(noTitle.url, 'https://example.com/zeta');
+    assert.ok(report.items.every((item) => item.source === 'manual' && item.externalId));
+
+    for (const matched of ['Monster', 'Pluto']) {
+      const matchedPublisher = matched === 'Monster' ? 'Ivrea' : 'Panini';
+      assert.ok(
+        !report.items.some((item) => item.title === matched && item.editorial === matchedPublisher),
+        `${matched}/${matchedPublisher} no debería aparecer`
+      );
+    }
+  });
+
+  it('con la fuente vacía emite un reporte vacío y consistente', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const outDir = buildTo({ version: 1, items: [] }, { datasetPath, catalogPath });
+    const report = readReport(outDir);
+    assert.equal(report.version, 1);
+    assert.equal(report.generatedAt, GENERATED_AT);
+    assert.equal(report.count, 0);
+    assert.deepEqual(report.items, []);
+    assert.deepEqual(report.universe, {
+      dataset: { path: 'dataset.json', count: 2 },
+      catalog: { path: 'catalog.json', count: 3 },
+    });
+  });
+
+  it('es determinístico con el mismo --generated-at', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const doc = validDoc([
+      validItem({ title: 'Monster', editorial: 'Ivrea' }),
+      validItem({ title: 'Zeta', editorial: 'Ivrea' }),
+    ]);
+    const first = buildTo(doc, { datasetPath, catalogPath });
+    const second = buildTo(doc, { datasetPath, catalogPath });
+    const firstBytes = fs.readFileSync(path.join(first, UNMATCHED_REPORT_FILENAME));
+    const secondBytes = fs.readFileSync(path.join(second, UNMATCHED_REPORT_FILENAME));
+    assert.deepEqual(firstBytes, secondBytes);
+
+    const other = buildTo(doc, {
+      datasetPath,
+      catalogPath,
+      generatedAt: '2026-12-06T00:00:00Z',
+    });
+    assert.equal(readReport(other).generatedAt, '2026-12-06T00:00:00Z');
+    assert.notDeepEqual(
+      fs.readFileSync(path.join(other, UNMATCHED_REPORT_FILENAME)),
+      firstBytes
+    );
+  });
+
+  it('desduplica por externalId y por título+editorial antes de reportar', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const outDir = buildTo(
+      validDoc([
+        validItem({ title: 'Zeta', editorial: 'Ivrea', fetchedAt: '2026-01-01T00:00:00Z' }),
+        validItem({ title: 'Zeta', editorial: 'Ivrea', fetchedAt: '2026-12-01T00:00:00Z' }),
+        validItem({
+          title: 'Omega',
+          editorial: 'Ivrea',
+          externalId: 'same',
+          fetchedAt: '2026-01-01T00:00:00Z',
+        }),
+        validItem({
+          title: 'Omega Reeditado',
+          editorial: 'Ivrea',
+          externalId: 'same',
+          fetchedAt: '2026-12-01T00:00:00Z',
+        }),
+      ]),
+      { datasetPath, catalogPath }
+    );
+    const report = readReport(outDir);
+    assert.equal(report.count, 2);
+    const zeta = report.items.find((item) => item.title === 'Zeta');
+    assert.equal(zeta.fetchedAt, '2026-12-01T00:00:00Z');
+    assert.ok(!report.items.some((item) => item.title === 'Omega' && item.title !== 'Omega Reeditado'));
+    assert.ok(report.items.some((item) => item.title === 'Omega Reeditado'));
+  });
+
+  it('permite elegir la ruta del reporte', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const outDir = tempDir();
+    const reportDir = tempDir();
+    const reportPath = path.join(reportDir, 'custom-report.json');
+    buildTo(validDoc([validItem({ title: 'Zeta', editorial: 'Ivrea' })]), {
+      outDir,
+      datasetPath,
+      catalogPath,
+      reportPath,
+    });
+    assert.ok(fs.existsSync(reportPath));
+    assert.equal(fs.existsSync(path.join(outDir, UNMATCHED_REPORT_FILENAME)), false);
+    assert.equal(JSON.parse(fs.readFileSync(reportPath, 'utf8')).count, 1);
+  });
+
+  it('falla con un universo de recomendaciones inválido', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const badDataset = path.join(tempDir(), 'dataset.json');
+    fs.writeFileSync(badDataset, JSON.stringify({}));
+    assert.throws(
+      () => loadRecommendationUniverse({ datasetPath: badDataset, catalogPath }),
+      /dataset de recomendaciones inválido/
+    );
+
+    const badCatalog = path.join(tempDir(), 'catalog.json');
+    fs.writeFileSync(badCatalog, JSON.stringify({}));
+    assert.throws(
+      () => loadRecommendationUniverse({ datasetPath, catalogPath: badCatalog }),
+      /catálogo de recomendaciones inválido/
+    );
+
+    const inputPath = writeSource(validDoc([validItem()]));
+    assert.throws(
+      () =>
+        buildAvailability({
+          inputPath,
+          outDir: tempDir(),
+          generatedAt: GENERATED_AT,
+          datasetPath: path.join(tempDir(), 'missing.json'),
+          catalogPath,
+        }),
+      /ENOENT/
+    );
+  });
+
+  it('el reporte no rompe el artefacto ni el join del runtime', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const outDir = buildTo(
+      validDoc([
+        validItem({ title: 'Monster', editorial: 'Ivrea' }),
+        validItem({ title: 'Zeta', editorial: 'Ivrea' }),
+      ]),
+      { datasetPath, catalogPath }
+    );
+    assert.equal(readReport(outDir).count, 1);
+
+    resetAvailabilityCache();
+    const index = loadAvailability({ availabilityDir: outDir });
+    assert.ok(index);
+    assert.equal(lookupAvailability({ title: 'Monster', publisher: 'Ivrea' }, index).available, true);
+    // The artifact still carries every curated row; the report only flags that
+    // Zeta cannot match a recommendation.
+    assert.equal(lookupAvailability({ title: 'Zeta', publisher: 'Ivrea' }, index).available, true);
+  });
+
+  it('buildUnmatchedReport ordena de forma estable y cuenta', () => {
+    const { datasetPath, catalogPath } = universeFixture();
+    const universe = loadRecommendationUniverse({ datasetPath, catalogPath });
+    const report = buildUnmatchedReport({
+      items: [
+        { ...validItem({ title: 'Zeta' }), source: 'manual', externalId: 'z', normalizedTitle: 'zeta' },
+        { ...validItem({ title: 'Alpha' }), source: 'manual', externalId: 'a', normalizedTitle: 'alpha' },
+        { ...validItem({ title: 'Monster' }), source: 'manual', externalId: 'm', normalizedTitle: 'monster' },
+      ],
+      universe,
+      generatedAt: GENERATED_AT,
+      datasetPath,
+      catalogPath,
+    });
+    assert.equal(report.count, 2);
+    assert.deepEqual(report.items.map((item) => item.title), ['Alpha', 'Zeta']);
   });
 });
 

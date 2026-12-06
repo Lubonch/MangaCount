@@ -209,7 +209,12 @@ muestran badge (no se adivina la editorial).
    ```
 
    O `npm run build:availability -- --generated-at 2026-12-05T00:00:00Z`.
-3. Commiteá `manual.json` **y** `dataset.json.gz` + `manifest.json`, y reiniciá la app.
+3. Commiteá `manual.json` **y** `dataset.json.gz` + `manifest.json` + `unmatched-report.json`, y
+   reiniciá la app.
+
+El builder también emite `unmatched-report.json`: las filas curadas que no cruzan contra el dataset de
+recomendaciones/catálogo (motivos `no-title`, `publisher-mismatch`, `publisher-unknown`). Es material de
+curación y **no se empaqueta**; un título sin match significa "sin dato", no "agotado".
 
 El artefacto es **inmutable** y el runtime lo cachea por proceso (incluido un **negative-cache de 30 s**
 para artefactos corruptos). Por eso, tras regenerarlo hay que **reiniciar la app** para tomar el archivo

@@ -80,6 +80,10 @@ describe('packaging: build.files cubre los imports de runtime', () => {
     assert.ok(fs.existsSync(path.join(root, dataset)), 'el dataset de disponibilidad existe');
     assert.ok(fs.existsSync(path.join(root, manifest)), 'el manifest de disponibilidad existe');
     assert.ok(
+      !isPackaged('shared/availability/unmatched-report.json'),
+      'el reporte de no-matcheados no se empaqueta'
+    );
+    assert.ok(
       !isPackaged('electron/main/services/__fixtures__/availability/manual.json'),
       'el fixture demo no debe empaquetarse'
     );

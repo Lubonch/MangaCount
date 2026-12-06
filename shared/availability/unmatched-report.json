@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "count": 0,
+  "universe": {
+    "dataset": {
+      "path": "shared/recommendations/dataset/dataset.json.gz",
+      "count": 5000
+    },
+    "catalog": {
+      "path": "shared/recommendations/catalog.json",
+      "count": 26
+    }
+  },
+  "items": []
+}
