@@ -3,7 +3,19 @@
 Todos los cambios relevantes de MangaCount. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
-## [Unreleased]
+## [2.6.0] - 2026-12-05
+
+### Added
+
+- **Recomendaciones locales offline**: dataset local versionado de AniList (vectores sparse con IDF
+  precalculado, `dataset.json.gz` + manifest con checksum) y su ETL en Python con job de CI; motor
+  de similitud en JS puro alimentado por el dataset; orquestación de fuentes
+  `dataset → AniList → catálogo` con filtros aplicados una sola vez; y selector de fuente
+  `recommendations.source` (`auto`/`local`/`anilist`) en Settings con i18n ES/EN.
+- **Disponibilidad editorial manual/curada**: artefacto `dataset.json.gz` + manifest con checksum,
+  adaptadores aislados por fuente con carga manual/curada, join informativo por título normalizado y
+  editorial que no bloquea las recomendaciones, badge de disponibilidad y reporte de no-matcheados
+  del ETL.
 
 ### Fixed
 
