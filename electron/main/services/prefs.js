@@ -38,6 +38,8 @@ export const DEFAULT_PREFS = {
     enabled: true,
     limit: 10,
     seenTtlDays: 30,
+    // 'auto' = local dataset -> live AniList -> fixed catalog.
+    source: 'auto',
   },
 };
 

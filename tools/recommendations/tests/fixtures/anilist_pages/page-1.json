@@ -1,0 +1,84 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": {
+        "total": 6,
+        "currentPage": 1,
+        "lastPage": 2,
+        "hasNextPage": true,
+        "perPage": 50
+      },
+      "media": [
+        {
+          "id": 30002,
+          "title": { "romaji": "Berserk", "english": "Berserk", "native": "ベルセルク" },
+          "synonyms": ["Berserk (Manga)"],
+          "genres": ["Action", "Adventure", "Drama", "Fantasy", "Horror"],
+          "tags": [
+            { "name": "Dark Fantasy", "rank": 95, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Gore", "rank": 88, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Seinen", "rank": 85, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Tragedy", "rank": 80, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Hidden Identity", "rank": 42, "isGeneralSpoiler": false, "isMediaSpoiler": true }
+          ],
+          "popularity": 500000,
+          "volumes": 41,
+          "isAdult": false,
+          "countryOfOrigin": "JP",
+          "status": "RELEASING"
+        },
+        {
+          "id": 30001,
+          "title": { "romaji": "MONSTER", "english": "Monster", "native": "モンスター" },
+          "synonyms": [],
+          "genres": ["Drama", "Mystery", "Psychological", "Thriller"],
+          "tags": [
+            { "name": "Seinen", "rank": 90, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Crime", "rank": 84, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Serial Killer", "rank": 78, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Tragedy", "rank": 60, "isGeneralSpoiler": false, "isMediaSpoiler": false }
+          ],
+          "popularity": 420000,
+          "volumes": 18,
+          "isAdult": false,
+          "countryOfOrigin": "JP",
+          "status": "FINISHED"
+        },
+        {
+          "id": 30003,
+          "title": { "romaji": "Vagabond", "english": "Vagabond", "native": "バガボンド" },
+          "synonyms": [],
+          "genres": ["Action", "Adventure", "Drama", "Historical"],
+          "tags": [
+            { "name": "Seinen", "rank": 88, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Historical", "rank": 82, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Samurai", "rank": 90, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Philosophy", "rank": 70, "isGeneralSpoiler": false, "isMediaSpoiler": false }
+          ],
+          "popularity": 380000,
+          "volumes": 37,
+          "isAdult": false,
+          "countryOfOrigin": "JP",
+          "status": "FINISHED"
+        },
+        {
+          "id": 30004,
+          "title": { "romaji": "Oyasumi Punpun", "english": "Goodnight Punpun", "native": "おやすみプンプン" },
+          "synonyms": ["Solanin"],
+          "genres": ["Drama", "Psychological", "Slice of Life"],
+          "tags": [
+            { "name": "Seinen", "rank": 80, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Coming of Age", "rank": 76, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Sad", "rank": 74, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Tragedy", "rank": 65, "isGeneralSpoiler": false, "isMediaSpoiler": false }
+          ],
+          "popularity": 260000,
+          "volumes": 13,
+          "isAdult": false,
+          "countryOfOrigin": "JP",
+          "status": "FINISHED"
+        }
+      ]
+    }
+  }
+}

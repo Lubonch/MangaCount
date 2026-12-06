@@ -1,0 +1,47 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": {
+        "total": 6,
+        "currentPage": 2,
+        "lastPage": 2,
+        "hasNextPage": false,
+        "perPage": 50
+      },
+      "media": [
+        {
+          "id": 30005,
+          "title": { "romaji": "One Piece", "english": "One Piece", "native": "ワンピース" },
+          "synonyms": [],
+          "genres": ["Action", "Adventure", "Comedy", "Fantasy"],
+          "tags": [
+            { "name": "Shounen", "rank": 92, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Pirates", "rank": 86, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Friendship", "rank": 72, "isGeneralSpoiler": false, "isMediaSpoiler": false }
+          ],
+          "popularity": 900000,
+          "volumes": null,
+          "isAdult": false,
+          "countryOfOrigin": "JP",
+          "status": "RELEASING"
+        },
+        {
+          "id": 30006,
+          "title": { "romaji": "Kaguya-sama wa Kokurasetai", "english": "Kaguya-sama: Love Is War", "native": "かぐや様は告らせたい" },
+          "synonyms": ["Kaguya-sama"],
+          "genres": ["Comedy", "Romance"],
+          "tags": [
+            { "name": "Shounen", "rank": 75, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "School", "rank": 68, "isGeneralSpoiler": false, "isMediaSpoiler": false },
+            { "name": "Love Triangle", "rank": 55, "isGeneralSpoiler": false, "isMediaSpoiler": false }
+          ],
+          "popularity": 210000,
+          "volumes": 28,
+          "isAdult": false,
+          "countryOfOrigin": "JP",
+          "status": "FINISHED"
+        }
+      ]
+    }
+  }
+}

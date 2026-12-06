@@ -159,9 +159,15 @@ Sin token o sin red el bot queda *apagado* y la app funciona normal. Los fallos 
 
 ## Recomendaciones
 
-Dos fuentes, en este orden: **AniList** (grafo de recomendaciones colaborativas, sin API key, a partir
-de las series de la colección) y, si AniList no responde (sin red, timeout, rate limit), el **motor
-local** (`shared/recommendations`, léxico, sobre un catálogo chico incluido).
+Motor local offline: la app empaqueta un dataset (`shared/recommendations/dataset/dataset.json.gz`,
+vectores sparse generados desde AniList) y un motor runtime que puntúa candidatas por similitud con la
+colección, sin red. La orquestación prueba las fuentes en este orden: **dataset local** (offline) →
+**AniList en vivo** (grafo de recomendaciones colaborativas, sin API key) → **catálogo fijo** incluido;
+si una no responde o no alcanza, pasa a la siguiente.
+
+La preferencia `recommendations.source` (`auto|local|anilist`, default `auto`) elige la fuente desde
+**Settings → Recomendaciones**: `auto` (todas, en el orden anterior), `local` (solo dataset offline) o
+`anilist` (solo AniList en vivo).
 
 El usuario puede marcar una recomendación como **"Ya lo tengo"** (la vincula a un manga propio vía
 `MangaExternalRef`, o lo crea con el nombre que elija) o **"No viable"** (descarte permanente por
@@ -169,7 +175,60 @@ perfil). La lista mantiene su tamaño rellenando con la siguiente candidata, y l
 `seenTtlDays` días.
 
 Los ajustes viven en **Settings → Recomendaciones**: `enabled` (default true), `limit` (1–25, default
-10) y `seenTtlDays` (1–365, default 30).
+10), `seenTtlDays` (1–365, default 30) y `source`.
+
+> La disponibilidad editorial es **informativa y opcional**; ver la sección siguiente. El filtro
+> `onlyAvailable` sigue diferido (no forma parte del contrato de esta fase).
+
+## Disponibilidad editorial (manual/curada)
+
+Cada recomendación puede mostrar un badge de disponibilidad con la editorial y la fecha del dato. Es
+**información**: nunca cambia el puntaje, el orden, el límite ni bloquea una recomendación. Si no hay
+dato, la tarjeta se muestra igual, sin badge. Un ítem ausente significa **"sin dato"**, no "agotado":
+`available` solo es `true`/`false` cuando la fuente lo afirma.
+
+La fuente de esta fase es **manual/curada** —sin scraping ni red—: se edita
+[`shared/availability/manual.json`](../shared/availability/manual.json) y se genera un **artefacto
+inmutable** (`shared/availability/dataset.json.gz` + `manifest.json`, con `sha256`). El runtime consume
+el artefacto (no `manual.json`) de forma lazy y validada, verifica versión/checksum, lo indexa por
+**título normalizado + editorial** (usando `shared/recommendations/normalize.js`) y adjunta
+`availability` a los ítems que matchean. Las candidatas de AniList/dataset que no traen `publisher` no
+muestran badge (no se adivina la editorial).
+
+### Cómo cargar o editar disponibilidad
+
+1. Editá `shared/availability/manual.json` (esquema y ejemplos en
+   [`shared/availability/README.md`](../shared/availability/README.md)). No inventes stock: cargá un
+   dato solo si lo confirmaste, con su `fetchedAt`. `source`/`externalId` son opcionales en la fuente:
+   el build los completa.
+2. Validá y regenerá el artefacto con una fecha fija (reproducible):
+
+   ```bash
+   node tools/availability/validate_manual.js
+   node tools/availability/build_availability.js --generated-at 2026-12-05T00:00:00Z
+   ```
+
+   O `npm run build:availability -- --generated-at 2026-12-05T00:00:00Z`.
+3. Commiteá `manual.json` **y** `dataset.json.gz` + `manifest.json` + `unmatched-report.json`, y
+   reiniciá la app.
+
+El builder también emite `unmatched-report.json`: las filas curadas que no cruzan contra el dataset de
+recomendaciones/catálogo (motivos `no-title`, `publisher-mismatch`, `publisher-unknown`). Es material de
+curación y **no se empaqueta**; un título sin match significa "sin dato", no "agotado".
+
+El artefacto es **inmutable** y el runtime lo cachea por proceso (incluido un **negative-cache de 30 s**
+para artefactos corruptos). Por eso, tras regenerarlo hay que **reiniciar la app** para tomar el archivo
+nuevo. Si falta, es inválido o no hay match, las recomendaciones se devuelven igual, sin badge.
+
+El artefacto de producción arranca **vacío** (`items: []`): la app funciona igual, sin badges. Los
+tests usan un fixture demo en `electron/main/services/__fixtures__/availability/`, que no se empaqueta.
+
+### Scraping (pendiente de permiso)
+
+No se implementa scraping en esta fase. El análisis está en
+[`docs/disponibilidad-editorial-tos.md`](disponibilidad-editorial-tos.md): ninguna editorial autoriza
+claramente la reutilización automatizada. Cualquier fuente futura requerirá **permiso escrito** y
+respetar `robots.txt`/ToS; mientras tanto se cubre con `manual.json`.
 
 ## Actualizaciones
 

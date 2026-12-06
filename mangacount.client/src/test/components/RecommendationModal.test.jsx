@@ -314,3 +314,82 @@ describe('RecommendationModal · feedback AniList', () => {
     expect(screen.queryByText('Ya lo tengo')).not.toBeInTheDocument()
   })
 })
+describe('RecommendationModal · disponibilidad editorial', () => {
+  const itemWithAvailability = (availability) => ({
+    id: 'monster',
+    title: 'Monster',
+    publisher: 'Ivrea',
+    availability,
+  })
+
+  it('muestra editorial disponible y la fecha del dato', () => {
+    render(
+      <RecommendationModal
+        isOpen
+        isLoading={false}
+        error={null}
+        recommendations={{
+          provider: 'local',
+          inferredCountry: 'Argentina',
+          items: [
+            itemWithAvailability({
+              source: 'manual',
+              editorial: 'Ivrea',
+              available: true,
+              fetchedAt: '2026-12-04T00:00:00Z',
+            }),
+          ],
+        }}
+        onClose={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText('Disponible en Ivrea')).toBeInTheDocument()
+    expect(screen.getByText('dato del 2026-12-04')).toBeInTheDocument()
+  })
+
+  it('muestra agotado cuando la fuente lo afirma', () => {
+    render(
+      <RecommendationModal
+        isOpen
+        isLoading={false}
+        error={null}
+        recommendations={{
+          provider: 'local',
+          inferredCountry: 'Argentina',
+          items: [
+            itemWithAvailability({
+              source: 'manual',
+              editorial: 'Panini',
+              available: false,
+              fetchedAt: '2026-12-04T00:00:00Z',
+            }),
+          ],
+        }}
+        onClose={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText('Agotado en Panini')).toBeInTheDocument()
+  })
+
+  it('no rompe ni muestra badge cuando el ítem no trae disponibilidad', () => {
+    render(
+      <RecommendationModal
+        isOpen
+        isLoading={false}
+        error={null}
+        recommendations={{
+          provider: 'local',
+          inferredCountry: 'Argentina',
+          items: [{ id: 'pluto', title: 'Pluto', publisher: 'Ivrea' }],
+        }}
+        onClose={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText('Pluto')).toBeInTheDocument()
+    expect(screen.queryByText(/Disponible en/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Agotado en/)).not.toBeInTheDocument()
+  })
+})

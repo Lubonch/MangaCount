@@ -212,6 +212,30 @@ const RecommendationModal = ({
                                                 : item.reason}
                                         </p>
                                     )}
+                                    {item.availability && (
+                                        <p
+                                            className={`recommendation-availability ${
+                                                item.availability.available ? 'is-available' : 'is-unavailable'
+                                            }`}
+                                        >
+                                            <span className="recommendation-availability-badge">
+                                                {item.availability.available
+                                                    ? t('rec.availabilityAvailable', {
+                                                          editorial: item.availability.editorial,
+                                                      })
+                                                    : t('rec.availabilityUnavailable', {
+                                                          editorial: item.availability.editorial,
+                                                      })}
+                                            </span>
+                                            {item.availability.fetchedAt && (
+                                                <span className="recommendation-availability-date">
+                                                    {t('rec.availabilityDate', {
+                                                        date: String(item.availability.fetchedAt).slice(0, 10),
+                                                    })}
+                                                </span>
+                                            )}
+                                        </p>
+                                    )}
                                     {item.externalId != null && (
                                         <div className="recommendation-actions">
                                             <button

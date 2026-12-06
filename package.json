@@ -1,6 +1,6 @@
 {
   "name": "mangacount",
-  "version": "2.5.2",
+  "version": "2.6.0",
   "description": "MangaCount is a local-first desktop manga collection manager (Electron + SQLite) with a React renderer and a shared recommendation engine.",
   "private": true,
   "type": "module",
@@ -12,6 +12,7 @@
     "test:renderer:coverage": "npm --prefix mangacount.client run test -- --run --coverage",
     "dev": "npm --prefix mangacount.client run dev",
     "build:renderer": "npm --prefix mangacount.client run build",
+    "build:availability": "node tools/availability/build_availability.js",
     "dist": "npm run build:renderer && electron-builder --publish never",
     "dist:linux": "npm run build:renderer && electron-builder --linux deb AppImage --publish never",
     "dist:win": "npm run build:renderer && electron-builder --win nsis --publish never",
@@ -62,8 +63,10 @@
     },
     "files": [
       "electron/**/*",
+      "!electron/**/__fixtures__/**",
       "shared/**/*",
       "!shared/**/*.test.js",
+      "!shared/availability/unmatched-report.json",
       "mangacount.client/dist/**/*",
       "package.json"
     ],
@@ -79,7 +82,8 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
     },
     "linux": {
       "target": [

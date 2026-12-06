@@ -1,0 +1,2 @@
+# Offline ETL only. Never installed or imported by the Electron app.
+requests==2.32.3

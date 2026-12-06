@@ -80,7 +80,7 @@ negocio a Node.
 Los instaladores se publican en **[GitHub Releases](https://github.com/Lubonch/MangaCount/releases)**
 para cada tag `v*`:
 
-- **Windows**: `MangaCount.Setup.<version>.exe` (instalador NSIS)
+- **Windows**: `MangaCount-Setup-<version>.exe` (instalador NSIS)
 - **Debian / Ubuntu**: `mangacount_<version>_amd64.deb`
 - **Arch y otras distros**: `MangaCount-<version>.AppImage`
 
@@ -210,13 +210,11 @@ cantidad por defecto de recomendaciones (1–10, default 5).
 
 ## Recomendaciones
 
-Las **recomendaciones** sugieren series que todavía no tenés. Hay dos fuentes, en este orden:
-
-1. **AniList (dinámicas)** — a partir de las series de tu colección, la app recorre el grafo de
-   recomendaciones colaborativas de AniList (sin API key) y puntúa las candidatas por el rating de la
-   comunidad más la similitud temática con tu colección.
-2. **Motor local (fallback)** — si AniList no responde (sin red, timeout, rate limit), la app cae a un
-   motor puramente local y léxico sobre un catálogo chico incluido (`shared/recommendations`).
+Las **recomendaciones** sugieren series que todavía no tenés. Primero corre un motor local offline: la app
+incluye un dataset generado desde AniList (`shared/recommendations/dataset`) y puntúa candidatas por
+similitud con tu colección, sin red. Solo si esa fuente no está disponible o no alcanza, la orquestación cae
+a **AniList (dinámicas)** — recorriendo su grafo de recomendaciones colaborativas — y por último a un
+catálogo fijo chico incluido.
 
 ### Feedback
 
@@ -228,8 +226,17 @@ Las **recomendaciones** sugieren series que todavía no tenés. Hay dos fuentes,
 
 ### Ajustes de recomendaciones
 
-**Settings → Recomendaciones**: activar/desactivar, tamaño de la lista (1–25, default 10) y cuántos días
-se recuerda una recomendación ya vista (1–365, default 30).
+**Settings → Recomendaciones**: activar/desactivar, tamaño de la lista (1–25, default 10), cuántos días se
+recuerda una recomendación ya vista (1–365, default 30) y la **fuente**: `auto` (dataset local → AniList en
+vivo → catálogo fijo), `local` (solo dataset offline) o `anilist` (solo AniList en vivo).
+
+> La disponibilidad editorial es **informativa y opcional**: las recomendaciones del catálogo pueden
+> mostrar un badge con la editorial y la fecha del dato, leído del artefacto curado
+> `shared/availability/dataset.json.gz` (generado desde `manual.json` con
+> `npm run build:availability`). Nunca cambia el orden, el puntaje ni el tamaño de la lista, ni bloquea
+> una recomendación. El filtro `onlyAvailable` y el scraping automatizado quedan diferidos; el scraping
+> requiere permiso escrito (ver
+> [`docs/disponibilidad-editorial-tos.md`](docs/disponibilidad-editorial-tos.md)).
 
 ## Desarrollo
 

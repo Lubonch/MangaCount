@@ -32,6 +32,7 @@ jobs:
             command: npm run dist:win
             artifacts: |
               release/*.exe
+              release/*.exe.blockmap
               release/latest.yml
     steps:
       - name: Checkout
