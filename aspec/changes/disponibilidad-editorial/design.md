@@ -52,6 +52,9 @@ Por eso el change nace con **dos clases de adaptador**: `scrape` (solo fuentes c
 3. **Fuente manual/curada** (`shared/availability/manual.json` legible y editable): mismos campos,
    `source: "manual"`. Es la vía para Ivrea y Panini y para completar lo que el scraping no cubra. El
    ETL la fusiona con los adaptadores `scrape`; ante colisión gana el dato más reciente por `fetchedAt`.
+   La fuente manual puede omitir `source`/`externalId`: el builder completa `source: "manual"` y deriva
+   un `externalId` estable para que el **artefacto** cumpla el contrato estricto (`source` y
+   `externalId` obligatorios).
 4. **Runtime (fase posterior de este change)**:
    - `electron/main/services/availability.js`: carga lazy del `.json.gz` (zlib de Node, ya usado en
      `local-recommendations.js`), valida manifest/checksum y expone `lookup(item)`.

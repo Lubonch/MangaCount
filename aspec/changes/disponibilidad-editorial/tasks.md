@@ -19,43 +19,54 @@ posteriores. La disponibilidad es **informativa y opcional**: nunca bloquea reco
 
 ## 2. Contrato y fuente manual/curada
 
-- [ ] Crear `shared/availability/` con `manual.json` (fuente `manual`) y validación de esquema.
-- [ ] Implementar el merge determinístico de fuentes y el `manifest.json` con checksum SHA-256.
-- [ ] Tests de contrato (campos obligatorios, `available` booleano, `fetchedAt` ISO-8601) con
+- [x] Crear `shared/availability/` con `manual.json` (fuente `manual`) y validación de esquema
+      (`shared/availability/validate.js` + `tools/availability/validate_manual.js`).
+- [x] Implementar el merge determinístico de fuentes y el `manifest.json` con checksum SHA-256
+      (`tools/availability/build_availability.js`: gzip determinístico con `--generated-at`).
+- [x] Tests de contrato (campos obligatorios, `available` booleano, `fetchedAt` ISO-8601) con
       fixtures, sin red.
 
 ## 3. ETL de disponibilidad (Node, offline)
 
-- [ ] `tools/availability/adapters/manual.js`: lee `manual.json` y emite el contrato común.
+- [x] `tools/availability/adapters/manual.js`: lee `manual.json` y emite el contrato común
+      (completa `source` y un `externalId` derivado cuando faltan).
 - [ ] `tools/availability/adapters/ovni.js`: **solo si se obtiene permiso escrito**; sitemap +
       JSON-LD `schema.org/Product` (`availability`/`price`), rate limit bajo y User-Agent
       identificable.
-- [ ] `tools/availability/build_availability.js`: gzip determinístico, `manifest.json` y
-      `unmatched-report.json`.
-- [ ] `tools/availability/README.md` con uso y política de robots/ToS.
-- [ ] Tests determinísticos (mismo input → mismo SHA-256) y de reporte de no-matcheados.
+- [x] `tools/availability/build_availability.js`: gzip determinístico + `manifest.json` con
+      `sha256`/`bytes`/`count`.
+- [ ] `unmatched-report.json`: cruce de títulos sin match contra el catálogo (se suma con el ETL de
+      scraping).
+- [x] `tools/availability/README.md` con uso y política de robots/ToS.
+- [x] Tests determinísticos (mismo input + `--generated-at` → mismo SHA-256) y de manifest. El reporte
+      de no-matcheados queda para el cruce con el catálogo.
 
 ## 4. Runtime (fase posterior)
 
-- [ ] `electron/main/services/availability.js`: carga lazy del `.json.gz`, validación de
-      manifest/checksum y `lookup/join` por `externalId`/título normalizado + editorial.
-- [ ] Adjuntar `availability` como campo opcional a los ítems de `recommendation:get` **sin** alterar
+- [x] `electron/main/services/availability.js`: carga lazy de `dataset.json.gz`, validación de
+      manifest/checksum/versión y `lookup/join` por título normalizado + editorial (`externalId` solo
+      para dedupe/refresco).
+- [x] Adjuntar `availability` como campo opcional a los ítems de `recommendation:get` **sin** alterar
       filtros, feedback ni relleno a `limit`.
-- [ ] Garantizar que dataset ausente/inválido o sin match devuelve la recomendación igual (sin badge).
-- [ ] Tests de join, colisión de fuentes y no bloqueo.
+- [x] Garantizar que artefacto ausente/inválido o sin match devuelve la recomendación igual (sin badge).
+- [x] Tests de join, dedupe intra-archivo (mismo `externalId`/clave, gana el `fetchedAt` más reciente) y
+      no bloqueo. La colisión entre fuentes se cubrirá cuando exista un segundo adaptador.
 
 ## 5. UI, Settings e i18n (fase posterior)
 
-- [ ] Badge informativo (editorial + `fetchedAt`) en `RecommendationModal`.
+- [x] Badge informativo (editorial + `fetchedAt`) en `RecommendationModal`.
 - [ ] Filtro opcional "solo disponibles" (default desactivado), sin bloquear recomendaciones.
-- [ ] Claves i18n ES/EN con paridad y tests.
-- [ ] Tests de renderer para badge y toggle.
+      _(Diferido: el spec de esta fase no define `onlyAvailable` como requisito; se evaluará más
+      adelante.)_
+- [x] Claves i18n ES/EN con paridad y tests.
+- [x] Tests de renderer para badge (el toggle no aplica en esta fase).
 
 ## 6. Empaquetado y documentación
 
-- [ ] Asegurar que `shared/availability/**` cae bajo `build.files` (`shared/**/*`) y verificarlo en
-      `electron/packaging.test.js`.
-- [ ] Actualizar `docs/desktop.md` y README (origen del dato, `fetchedAt`, límites, filtro opcional).
+- [x] Asegurar que `shared/availability/dataset.json.gz` + `manifest.json` caen bajo `build.files`
+      (`shared/**/*`), que el fixture demo queda excluido, y verificarlo en `electron/packaging.test.js`.
+- [x] Actualizar `docs/desktop.md` y README (origen del dato, `fetchedAt`, límites; el filtro
+      `onlyAvailable` queda documentado como diferido).
 - [ ] Sincronizar `aspec/specs/disponibilidad/spec.md` y archivar el change en
       `aspec/changes/archive/AAAA-MM-DD-disponibilidad-editorial/`.
 - [ ] Correr los gates del AGENTS.md y el smoke del AppImage antes de release.
