@@ -3,6 +3,15 @@
 Todos los cambios relevantes de MangaCount. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [2.6.1] - 2026-12-09
+
+### Fixed
+
+- **El bot de Discord no arrancaba ("Bot: error")**: `undici` (raíz) vuelve a `^6.29.1` para coincidir
+  con el que usa `discord.js` 14. Un `Agent` de undici 8 pasado como `rest.agent` rompía
+  `client.login()` con `opts.dispatcher is not supported by instance methods`. Recupera el keep-alive
+  que ya funcionaba en 2.5.1.
+
 ## [2.6.0] - 2026-12-05
 
 ### Added
