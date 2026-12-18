@@ -36,7 +36,9 @@ jobs:
       # Solo dependencias de producción (`--omit=dev`): las vulnerabilidades de
       # herramientas de build (por ejemplo `tar` dentro de `node-gyp`/
       # `electron-builder`) no llegan a la app empaquetada y su único parche
-      # disponible hoy (tar 8) rompe la instalación nativa.
+      # disponible hoy (tar 8) rompe la instalación nativa. El detalle de las
+      # alertas Dependabot dev/build aceptadas y cuándo revisarlas está en
+      # `docs/dependabot-alertas.md`.
       - name: Audit high and critical (production dependencies)
         working-directory: ${{ matrix.directory }}
         run: npm audit --omit=dev --audit-level=high
