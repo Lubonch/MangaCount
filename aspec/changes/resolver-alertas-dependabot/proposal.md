@@ -30,9 +30,10 @@ Aplicar **overrides/upgrades en `package.json` raíz** y validar instalación, t
 2. **tar + node-gyp**: overrides `node-gyp` → `^13.2.0` y `tar` → `^8.0.2` (último 8.1.9) para resolver
    las 18 alertas de tar; validar `npm ci`/install (rebuild de `better-sqlite3`) y el rebuild de
    `electron-builder` con `@electron/rebuild`.
-3. **minimatch raíz**: overrides **acotados** `"app-builder-lib": { "minimatch": "^11.0.8" }` y
-   `"@electron/universal": { "minimatch": "^11.0.8" }` (no tocar los legacy 3.1.5/5.1.9) para las 2
-   alertas medium.
+3. **minimatch raíz**: overrides **acotados por versión** `"minimatch@^10.0.0": "^11.0.8"` y
+   `"minimatch@^9.0.0": "^11.0.8"` (no tocar los legacy 3.1.5/5.1.9) para las 2 alertas medium. El
+   override anidado por padre (`app-builder-lib`/`@electron/universal`) deja `ELSPROBLEMS` en npm 12
+   porque se aplica a todo el subárbol e invalida el `minimatch 3.1.5` de `@electron/asar`.
 4. **glob**: intentar eliminar `glob 7.2.3` con overrides/upgrades (`@electron/asar` → `^4.3.4`,
    `@electron/universal` → `^3.0.6`, `rimraf`/`temp` equivalentes si hace falta). Validar que
    `app-builder-lib` siga empaquetando (asar/universal/NSIS) y que el AppImage arranque. Si rompe el
@@ -52,6 +53,10 @@ Es un cambio de dependencias/toolchain: no altera comportamiento especificado; n
 - `npm run build:renderer && npx electron-builder --linux AppImage --publish never` + `npm run
   smoke:package` (ejercita el rebuild nativo y el empaquetado con los overrides).
 - Windows (node-gyp 13.2/NSIS) se valida en el CI/release por tag.
+- **Requisito de toolchain**: Node 24 / npm ≥ 11 (npm 12 en CI/local). Los overrides con spec en la
+  clave (`minimatch@^10.0.0`, `minimatch@^9.0.0`, `glob@^7.0.0`) son ignorados por npm 10.9.x
+  (Node 22), que reintroduce `glob 7.2.3`/`minimatch 3.1.5` y falla `npm ci`. Por eso los workflows
+  `test.yml`, `audit.yml` y `release.yml` usan `node-version: 24`.
 
 ## Scope
 
@@ -71,6 +76,8 @@ para los parches); cambios de código de la app; regenerar el dataset/ETL.
   ajustar `release.yml` (mantener 12.4 global) o documentar.
 - **`glob` no resoluble sin romper asar/temp**: mitigar dejando `glob` aceptada/documentada si asar 4 +
   rimraf no es viable.
+- **npm 10 ignora overrides con spec en la clave**: Node 22 en CI rompería `npm ci`; se exige Node 24 /
+  npm ≥ 11 en los workflows (`test.yml`, `audit.yml`, `release.yml`).
 
 ## Decisiones
 
@@ -80,9 +87,10 @@ para los parches); cambios de código de la app; regenerar el dataset/ETL.
 - `resolver-tar-nodegyp` | **Elección**: overrides `node-gyp ^13.2.0` + `tar ^8.0.2` | **Descartado**:
   `tar 8` con node-gyp 12 | **Justificación**: node-gyp 13.2 declara `tar ^8.0.2`; el 4/12 falló con
   13.1. | **Estado**: propuesto
-- `resolver-minimatch` | **Elección**: overrides acotados por padre (`app-builder-lib`,
-  `@electron/universal`) | **Descartado**: override global `minimatch ^11` | **Justificación**: evita
-  romper los legacy 3.1.5/5.1.9. | **Estado**: propuesto
+- `resolver-minimatch` | **Elección**: overrides acotados por versión (`minimatch@^10.0.0`,
+  `minimatch@^9.0.0` → `^11.0.8`) | **Descartado**: override global `minimatch ^11` y override anidado
+  por padre (`ELSPROBLEMS` en npm 12 por el legacy 3.1.5 de asar) | **Justificación**: parchea solo
+  las copias 9/10 y preserva los legacy 5.1.9 fuera de alerta. | **Estado**: propuesto
 - `resolver-glob` | **Elección**: probar asar 4/universal 3/rimraf equivalente; si rompe, aceptar y
   documentar | **Descartado**: override global `glob 14` | **Justificación**: rompe consumidores
   legacy de glob. | **Estado**: propuesto

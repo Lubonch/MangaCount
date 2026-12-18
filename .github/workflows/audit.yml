@@ -31,13 +31,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       # Solo dependencias de producción (`--omit=dev`): las vulnerabilidades de
-      # herramientas de build (por ejemplo `tar` dentro de `node-gyp`/
-      # `electron-builder`) no llegan a la app empaquetada y su único parche
-      # disponible hoy (tar 8) rompe la instalación nativa. El detalle de las
-      # alertas Dependabot dev/build aceptadas y cuándo revisarlas está en
+      # herramientas de build no llegan a la app empaquetada. El estado de las
+      # alertas Dependabot y los overrides de toolchain están en
       # `docs/dependabot-alertas.md`.
       - name: Audit high and critical (production dependencies)
         working-directory: ${{ matrix.directory }}

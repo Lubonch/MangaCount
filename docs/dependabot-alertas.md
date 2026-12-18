@@ -26,6 +26,10 @@ consciente. **Fecha de relevamiento/actualización:** 2026-12-18.
 
 **Notas de implementación:**
 
+- **Requisito Node 24 / npm ≥ 11:** los overrides con spec en la clave (`minimatch@^10.0.0`,
+  `minimatch@^9.0.0`, `glob@^7.0.0`) requieren npm ≥ 11; npm 10.9.x (Node 22) los ignora,
+  reintroduce `glob 7.2.3`/`minimatch 3.1.5` y rompe `npm ci`. Los workflows `test.yml`, `audit.yml` y
+  `release.yml` usan `node-version: 24` (npm 12); no bajar los jobs Node a 22.
 - **`minimatch`:** se probó primero el override anidado `"app-builder-lib": { "minimatch": "^11.0.8" }`
   + `"@electron/universal": { "minimatch": "^11.0.8" }`, pero npm 12 aplica los overrides anidados a
   todo el subárbol y dejaba `@electron/asar` con su `minimatch@3.1.5` marcado inválido
