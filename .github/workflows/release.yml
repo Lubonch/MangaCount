@@ -42,7 +42,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           # Node 24 trae npm 12, que no embebe node-gyp: así el `node-gyp` del
-          # PATH (12.4.0, abajo) reconoce Visual Studio 2026 al compilar
+          # PATH (13.2.0, abajo) reconoce Visual Studio 2026 al compilar
           # better-sqlite3. Con Node 22, npm usa su node-gyp 11 y falla.
           node-version: 24
           cache: npm
@@ -51,13 +51,14 @@ jobs:
             mangacount.client/package-lock.json
 
       # El node-gyp que trae el npm del runner no reconoce Visual Studio 2026
-      # (carpeta "18") y falla al compilar better-sqlite3. node-gyp 12.4.0 sí lo
-      # soporta; lo forzamos para las install scripts de npm ci.
-      - name: Use node-gyp 12 (Windows)
+      # (carpeta "18") y falla al compilar better-sqlite3. node-gyp 13.2.0 sí lo
+      # soporta (y declara tar ^8, alineado con el override de package.json); lo
+      # forzamos para las install scripts de npm ci.
+      - name: Use node-gyp 13 (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          npm install -g node-gyp@12.4.0
+          npm install -g node-gyp@13.2.0
           $root = npm root -g
           $gyp = Join-Path $root 'node-gyp/bin/node-gyp.js'
           "npm_config_node_gyp=$gyp" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
