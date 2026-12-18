@@ -3,6 +3,21 @@
 Todos los cambios relevantes de MangaCount. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [2.6.2] - 2026-12-18
+
+### Changed
+
+- **Dependencias (main)**: `better-sqlite3` 13.1.1 → 13.2.0, `fflate` 0.8.3 → 0.8.4 y
+  `electron` 45.5.0 → 45.7.0.
+- **Dependencias (renderer)**: `vite` 8.4.0 → 8.4.2, `eslint` 10.15.0 → 10.16.0,
+  `@vitejs/plugin-react` 6.3.0 → 6.3.1, `@testing-library/user-event` 14.6.13 → 14.6.15,
+  `@fontsource/inter` 5.3.0 → 5.3.1, `globals` 17.14.0 → 17.15.0, `minimatch` 11.0.9 → 11.0.12
+  (resuelve la alerta low de Dependabot), `jsdom` 30.1.3 → 31.3.0 y
+  `@testing-library/jest-dom` 7.0.1 → 8.0.0 (dev).
+- **ETL de recomendaciones**: `requests` 2.32.3 → 2.34.2 (resuelve 2 alertas medium de Dependabot).
+- **Docs**: `docs/dependabot-alertas.md` documenta las alertas Dependabot dev/build-only aceptadas
+  (`tar`, `glob`, `minimatch` raíz) y el seguimiento de `semver` moderado vía `electron-updater`.
+
 ## [2.6.1] - 2026-12-09
 
 ### Fixed
