@@ -3,6 +3,17 @@
 Todos los cambios relevantes de MangaCount. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [2.6.3] - 2026-12-18
+
+### Fixed
+
+- **Alertas de seguridad de dependencias (Dependabot)**: overrides que cierran las 22 alertas abiertas:
+  `semver` 7.8.6 (runtime vía `electron-updater`), `tar` 8.1.9 con `node-gyp` 13.2.0, `minimatch`
+  11.0.18 (acotado por versión; legacy 5.1.9 intacto), `@electron/asar` 4.3.4, `@electron/universal`
+  3.0.6 y `glob` 14.0.9 (dev/build-only).
+- **CI**: los jobs de `test.yml` y `audit.yml` pasan a Node 24 (npm ≥11), requisito de los overrides
+  versionados; `release.yml` (Windows) usa `node-gyp` 13.2.0.
+
 ## [2.6.2] - 2026-12-18
 
 ### Changed
