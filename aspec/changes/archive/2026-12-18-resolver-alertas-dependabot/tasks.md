@@ -27,5 +27,5 @@
 ## Cierre
 
 - [x] Actualizar `docs/dependabot-alertas.md` con lo resuelto/lo que quede; PR a `develop`.
-- [ ] QA review, merge, release (para llevar a `main` y cerrar alertas), verificar alertas y archivar el
+- [x] QA review, merge, release (para llevar a `main` y cerrar alertas), verificar alertas y archivar el
   change.

@@ -3,6 +3,19 @@
 Todos los cambios relevantes de MangaCount. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [2.6.4] - 2026-12-21
+
+### Fixed
+
+- **Bot de Discord**: revertido `undici` raíz a `^6.29.1` (el `8.14.1` que subió Dependabot en #180
+  reintroducía el fallo de `client.login()` con `discord.js` 14: `opts.dispatcher is not supported by
+  instance methods`). Dependabot ahora ignora el major de `undici` en `.github/dependabot.yml`.
+
+### Changed
+
+- **Dependencias**: `electron` 45.7.0 → 45.8.1; en el renderer `vite` 8.4.2 → 8.4.4,
+  `eslint` 10.16.0 → 10.17.0, `@fontsource/inter` 5.3.1 → 5.3.2 y transitivas (#178, #179).
+
 ## [2.6.3] - 2026-12-18
 
 ### Fixed

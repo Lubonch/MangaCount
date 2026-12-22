@@ -1,6 +1,6 @@
 {
   "name": "mangacount",
-  "version": "2.6.3",
+  "version": "2.6.4",
   "description": "MangaCount is a local-first desktop manga collection manager (Electron + SQLite) with a React renderer and a shared recommendation engine.",
   "private": true,
   "type": "module",
@@ -40,7 +40,7 @@
     "undici": "^6.29.1"
   },
   "devDependencies": {
-    "electron": "^45.7.0",
+    "electron": "^45.8.1",
     "electron-builder": "^26.18.0",
     "pg": "^8.23.1"
   },
