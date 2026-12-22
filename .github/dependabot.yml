@@ -6,6 +6,13 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    # discord.js 14 usa undici 6 y el bot le pasa el Agent del undici raíz como
+    # `rest.agent`; un undici 8 rompe client.login ("opts.dispatcher is not
+    # supported by instance methods"). No subir a undici 8 hasta adaptar el bot.
+    ignore:
+      - dependency-name: "undici"
+        update-types:
+          - "version-update:semver-major"
     groups:
       npm-minor-patch:
         patterns:
